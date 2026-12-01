@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.pages-index
+scripts/machine_bridge.sh
+scripts/machine_bridge.ps1
+*.local.json

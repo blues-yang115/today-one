@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBE8D6"/>
+      <stop offset="100%" stop-color="#F0D0B0"/>
+    </linearGradient>
+    <linearGradient id="dsky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE9C8"/>
+      <stop offset="100%" stop-color="#F3C49A"/>
+    </linearGradient>
+    <radialGradient id="dsun" cx="50%" cy="42%" r="50%">
+      <stop offset="0%" stop-color="#FFE7A8"/>
+      <stop offset="70%" stop-color="#F0B35A" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F0B35A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#dbg)"/>
+  <rect x="196" y="140" width="632" height="500" rx="88" fill="#F8E0C8"/>
+  <rect x="220" y="164" width="584" height="452" rx="72" fill="url(#dsky)"/>
+  <circle cx="512" cy="360" r="200" fill="url(#dsun)"/>
+  <circle cx="512" cy="350" r="64" fill="#FBE2A0"/>
+  <ellipse cx="380" cy="616" rx="210" ry="90" fill="#E8B07A" opacity="0.35"/>
+  <ellipse cx="620" cy="630" rx="230" ry="86" fill="#DCA06A" opacity="0.28"/>
+</svg>
