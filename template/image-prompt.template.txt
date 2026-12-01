@@ -1,0 +1,19 @@
+今日一条 · 配图提示词模板（第一版）
+
+用法
+1. 老秀才根据当日标题和一句话说明，把内容转写成画面描写，填入 {{scene}}。
+2. 把 {{scene}} 与下方「固定风格段」原样拼接，写入 inbox 的 image_prompt。
+3. 不要把标题或摘要原句贴进提示词，要求画面里写出这些字。
+
+变量
+- {{scene}}：1 到 2 句，写画面里在发生什么。要具体、可视，不要复述标题原句，不要要求出现任何文字、字母、数字或标题。
+
+---- 以下为可直接填入 image_prompt 的模板 ----
+
+{{scene}}
+
+Warm, lively editorial illustration for a daily learning card. Rounded soft shapes, gentle diffused lighting, cozy and friendly mood. Palette of cream, peach, terracotta, soft gold, and muted sage. Smooth color blocks, soft shadows, slightly whimsical, hand-illustrated look. Square 1:1 composition, subject centered with breathing room, works as a cover at small size.
+
+Do not use photorealism, photography, cinematic 3D render, hyper-detailed skin, dramatic contrast, or gloomy cold tones.
+
+Absolutely no text, letters, numbers, typography, captions, speech bubbles, logos, watermarks, signatures, UI chrome, posters, book titles, or any readable writing in the image. Paper, signs, screens, and labels must be blank.

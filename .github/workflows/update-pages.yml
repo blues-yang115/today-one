@@ -1,0 +1,46 @@
+name: Update Pages branch
+
+# 把 site/ 更新到 gh-pages。不启用 GitHub Pages，也不改仓库设置。
+# 所有者确认前，仓库变量 PAGES_APPROVED 不是 true，本工作流只记录一句并成功结束。
+# 确认之后：在仓库 Settings 里把 Pages 源设为 gh-pages 分支的根目录，
+# 并把 Actions 变量 PAGES_APPROVED 设为 true。之后每日卡片随 main 上的 site/ 更新到 gh-pages，
+# 不必再为当天内容单独合并。
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - "data/**"
+      - "scripts/update_pages_branch.py"
+      - ".github/workflows/update-pages.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-pages
+  cancel-in-progress: false
+
+jobs:
+  update-pages-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip until the owner approves Pages
+        if: ${{ vars.PAGES_APPROVED != 'true' }}
+        run: |
+          echo "所有者尚未确认打开 Pages（仓库变量 PAGES_APPROVED 不是 true）。"
+          echo "本次不更新 gh-pages，也不修改 GitHub Pages 设置。"
+
+      - uses: actions/checkout@v4
+        if: ${{ vars.PAGES_APPROVED == 'true' }}
+        with:
+          fetch-depth: 0
+
+      - name: Publish site/ onto gh-pages
+        if: ${{ vars.PAGES_APPROVED == 'true' }}
+        env:
+          PAGES_APPROVED: "true"
+        run: python3 scripts/update_pages_branch.py --approved --push

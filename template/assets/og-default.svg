@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="今日一条">
+  <defs>
+    <linearGradient id="ogbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF1E0"/>
+      <stop offset="100%" stop-color="#F0C49A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#ogbg)"/>
+  <circle cx="512" cy="430" r="36" fill="#E07A4A"/>
+  <text x="512" y="560" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Noto Sans SC, Microsoft YaHei, WenQuanYi Micro Hei, sans-serif" font-size="88" font-weight="700" fill="#2C241C">今日一条</text>
+  <text x="512" y="640" text-anchor="middle" font-family="PingFang SC, Hiragino Sans GB, Noto Sans SC, Microsoft YaHei, WenQuanYi Micro Hei, sans-serif" font-size="32" font-weight="500" fill="#7A6558">每天一条值得看的</text>
+</svg>

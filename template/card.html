@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-share-url="{{SHARE_URL}}" data-share-title="{{SHARE_TITLE}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>今日一条 · {{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="canonical" href="{{SHARE_URL}}">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{SUMMARY}}">
+  <meta property="og:url" content="{{SHARE_URL}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="1024">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{TITLE}}">
+  <meta name="twitter:description" content="{{SUMMARY}}">
+  <meta name="twitter:image" content="{{OG_IMAGE}}">
+  <meta name="theme-color" content="#FFF8F1">
+  <link rel="icon" href="{{FAVICON_HREF}}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{CSS_HREF}}">
+</head>
+<body>
+  <main class="page">
+    <p class="brand"><span class="brand__dot" aria-hidden="true"></span>今日一条</p>
+    <article class="card card--{{CARD_MODIFIER}}">
+{{COVER_HTML}}
+      <div class="card__body">
+        <time class="card__date" datetime="{{DATE}}">{{DATE_LABEL}}</time>
+        <h1 class="card__title">{{TITLE}}</h1>
+        <p class="card__summary">{{SUMMARY}}</p>
+        <div class="card__actions">
+          <a class="btn btn--primary" href="{{SOURCE_URL}}" target="_blank" rel="noopener noreferrer">阅读原文</a>
+          <div class="card__share">
+            <button type="button" class="btn btn--ghost" data-share>分享</button>
+            <button type="button" class="btn btn--ghost" data-copy>复制链接</button>
+          </div>
+        </div>
+      </div>
+    </article>
+    <p class="foot">今日一条 · 每天一条值得看的</p>
+  </main>
+  <p class="toast" id="toast" hidden role="status"></p>
+  <script src="{{JS_HREF}}"></script>
+</body>
+</html>

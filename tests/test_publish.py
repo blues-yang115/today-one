@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import publish  # noqa: E402
+
+TZ = publish.TZ
+DAY = "2026-12-02"
+ORIGIN = "https://blues-yang115.github.io/today-one"
+SHARE = f"{ORIGIN}/cards/{DAY}/"
+FORBIDDEN = (
+    "8188",
+    "127.0.0.1",
+    "DESKTOP-H24FF1A",
+    "ComfyUI",
+    "qwen_gen",
+    "D:\\",
+    "D:/",
+    "/workspace/team",
+    "MACHINE_UNREACHABLE",
+    "SERVICE_NOT_READY",
+    "GENERATION_ERROR",
+    "GENERATION_TIMEOUT",
+    "SYNC_FAILED",
+    "缺少提示词",
+    "role=\"alert\"",
+    "preview-note",
+)
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tags = []
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+    def handle_startendtag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+    def handle_data(self, data):
+        self.text.append(data)
+
+
+def parse(html):
+    page = Page()
+    page.feed(html)
+    return page
+
+
+def meta_map(page):
+    found = {}
+    for tag, attrs in page.tags:
+        if tag != "meta":
+            continue
+        key = attrs.get("property") or attrs.get("name")
+        if key:
+            found[key] = attrs.get("content")
+    return found
+
+
+class FixtureTransport:
+    def __init__(self, status=None, image=None, sync_error=None, online=True, unreachable=None, detail="fixture"):
+        self.status = status
+        self.image = image
+        self.sync_error = sync_error
+        self.online = online
+        self.unreachable = unreachable
+        self.detail = detail
+        self.generate_calls = 0
+
+    def probe(self):
+        return publish.ProbeResult(self.online, self.detail)
+
+    def generate(self, inbox_path, out_dir):
+        self.generate_calls += 1
+        if self.unreachable:
+            raise publish.UnreachableError(self.unreachable)
+        if self.sync_error:
+            raise publish.SyncError(self.sync_error)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if self.status is not None:
+            (out_dir / "status.json").write_text(
+                json.dumps(self.status, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        if self.image is not None and self.status and self.status.get("image_file"):
+            shutil.copyfile(self.image, out_dir / self.status["image_file"])
+
+
+class PublishTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.image_dir = Path(tempfile.mkdtemp(prefix="today-one-img-"))
+        cls.image = cls.image_dir / "dot.jpg"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=0xf4b85a:s=8x8",
+                "-frames:v", "1", str(cls.image),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.image_dir, ignore_errors=True)
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="today-one-test-"))
+        self.inbox = self.tmp / "inbox.json"
+        self.site = self.tmp / "site"
+        self.data = self.tmp / "data"
+        self.logs = self.tmp / "logs"
+        self.write_inbox()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def write_inbox(self, **overrides):
+        payload = {
+            "date": DAY,
+            "title": "示例：小模型也能把长纪要收成一页要点",
+            "summary": "示例文案，并非真实报道。它把「先压缩再提问」讲清楚了，适合先花两分钟看方法。",
+            "source_url": "https://example.com/sample/today-one-demo",
+            "image_prompt": "A quiet desk with blank paper.",
+        }
+        payload.update(overrides)
+        self.inbox.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return payload
+
+    def publish(self, transport=None, **kwargs):
+        kwargs.setdefault("now", datetime(2026, 12, 2, 9, 15, tzinfo=TZ))
+        kwargs.setdefault("write_team_log", False)
+        return publish.publish_one(
+            self.inbox,
+            transport=transport,
+            site_dir=self.site,
+            data_dir=self.data,
+            logs_dir=self.logs,
+            template_dir=ROOT / "template",
+            **kwargs,
+        )
+
+    def pages(self):
+        index = (self.site / "index.html").read_text(encoding="utf-8")
+        dated = (self.site / "cards" / DAY / "index.html").read_text(encoding="utf-8")
+        return index, dated
+
+    def assert_public_clean(self, html):
+        for token in FORBIDDEN:
+            self.assertNotIn(token, html, token)
+        self.assertIn(SHARE, html)
+        self.assertNotIn('href="/"', html)
+
+    def assert_share_targets_dated_card(self, html):
+        page = parse(html)
+        root = next(attrs for tag, attrs in page.tags if tag == "html")
+        self.assertEqual(root["data-share-url"], SHARE)
+        self.assertTrue(root["data-share-title"].endswith("· 今日一条"))
+        metas = meta_map(page)
+        self.assertEqual(metas["og:url"], SHARE)
+        self.assertEqual(metas["og:type"], "article")
+        self.assertEqual(metas["twitter:card"], "summary_large_image")
+        self.assertEqual(metas["theme-color"], "#FFF8F1")
+        canonical = next(attrs["href"] for tag, attrs in page.tags if tag == "link" and attrs.get("rel") == "canonical")
+        self.assertEqual(canonical, SHARE)
+        self.assertNotEqual(root["data-share-url"], ORIGIN + "/")
+        headings = [tag for tag, _attrs in page.tags if tag == "h1"]
+        self.assertEqual(headings, ["h1"])
+        link = next(attrs for tag, attrs in page.tags if tag == "a")
+        self.assertEqual(link["target"], "_blank")
+        self.assertIn("noopener", link["rel"])
+        self.assertIn("noreferrer", link["rel"])
+        self.assertEqual(link["href"], "https://example.com/sample/today-one-demo")
+        buttons = [attrs for tag, attrs in page.tags if tag == "button"]
+        self.assertTrue(any("data-share" in attrs for attrs in buttons))
+        self.assertTrue(any("data-copy" in attrs for attrs in buttons))
+        self.assertTrue(all(attrs.get("type") == "button" for attrs in buttons))
+
+    def test_weekday_uses_shanghai_calendar(self):
+        self.assertEqual(publish.format_date_label(datetime(2026, 12, 2).date()), "2026年12月2日 星期三")
+        self.assertEqual(publish.format_date_label(datetime(2026, 12, 1).date()), "2026年12月1日 星期二")
+
+    def test_offline_publishes_immediately(self):
+        class Sleepy:
+            def probe(self):
+                return publish.ProbeResult(False, "电脑离线")
+
+            def generate(self, inbox_path, out_dir):
+                time.sleep(30)
+                raise AssertionError("offline publish must not generate")
+
+        started = time.monotonic()
+        log = self.publish(Sleepy())
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertEqual(log["error_code"], "MACHINE_UNREACHABLE")
+        self.assertEqual(log["machine_online"], False)
+        self.assertEqual(log["elapsed_seconds"], 0)
+        self.assertEqual(log["card_url"], SHARE)
+        self.assertEqual(log["inbox_path"], f"inbox/{DAY}.json")
+        index, dated = self.pages()
+        for html in (index, dated):
+            self.assertIn("今日暂无配图：电脑未开机", html)
+            self.assertIn("card--degraded", html)
+            self.assertIn("card__cover--degraded", html)
+            self.assert_public_clean(html)
+            self.assert_share_targets_dated_card(html)
+            self.assertIn("2026年12月2日 星期三", html)
+        self.assertIn('src="assets/degraded-placeholder.svg"', index)
+        self.assertIn('src="../../assets/degraded-placeholder.svg"', dated)
+        self.assertIn(f"{ORIGIN}/og-default.webp", index)
+        data = json.loads((self.data / f"{DAY}.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["image_status"], "degraded")
+        self.assertEqual(data["degraded_reason"], "电脑未开机")
+        self.assertIsNone(data["image"])
+        self.assertFalse((self.site / "cards" / DAY / "cover.jpg").exists())
+        self.assertFalse((self.site / "cards" / DAY / "cover.webp").exists())
+
+    def test_each_degraded_reason(self):
+        cases = [
+            ("SERVICE_NOT_READY", "生图服务未就绪", 90, "status_str=error"),
+            ("GENERATION_ERROR", "配图生成失败", 3, "sampler exploded"),
+            ("GENERATION_TIMEOUT", "配图生成超时", 1800, "waited"),
+            ("SYNC_FAILED", "图片同步失败", None, "copy failed: disk full"),
+        ]
+        for code, reason, elapsed, detail in cases:
+            with self.subTest(code=code):
+                shutil.rmtree(self.site, ignore_errors=True)
+                shutil.rmtree(self.data, ignore_errors=True)
+                shutil.rmtree(self.logs, ignore_errors=True)
+                if code == "SYNC_FAILED":
+                    transport = FixtureTransport(sync_error=detail)
+                else:
+                    transport = FixtureTransport(status={
+                        "date": DAY,
+                        "ok": False,
+                        "image_file": None,
+                        "elapsed_seconds": elapsed,
+                        "seed": 7,
+                        "error_code": code,
+                        "error_detail": detail,
+                    })
+                log = self.publish(transport)
+                self.assertEqual(log["error_code"], code)
+                self.assertEqual(log["error_detail"], detail)
+                self.assertEqual(log["machine_online"], True)
+                self.assertEqual(transport.generate_calls, 1)
+                html = (self.site / "cards" / DAY / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f"今日暂无配图：{reason}", html)
+                self.assertNotIn(detail, html)
+                self.assert_public_clean(html)
+                self.assert_share_targets_dated_card(html)
+                data = json.loads((self.data / f"{DAY}.json").read_text(encoding="utf-8"))
+                self.assertEqual(data["degraded_reason"], reason)
+                self.assertEqual(data["image_status"], "degraded")
+
+    def test_success_copies_image_and_keeps_square_markup(self):
+        transport = FixtureTransport(
+            status={
+                "date": DAY,
+                "ok": True,
+                "image_file": "cover.jpg",
+                "elapsed_seconds": 24,
+                "seed": 12345,
+                "error_code": None,
+                "error_detail": None,
+            },
+            image=self.image,
+        )
+        log = self.publish(transport)
+        self.assertEqual(log["image_status"], "ok")
+        self.assertIsNone(log["error_code"])
+        self.assertEqual(log["seed"], 12345)
+        self.assertEqual(log["elapsed_seconds"], 24)
+        cover = self.site / "cards" / DAY / "cover.jpg"
+        self.assertTrue(cover.is_file())
+        index, dated = self.pages()
+        self.assertIn("card--ok", dated)
+        self.assertNotIn("今日暂无配图", dated)
+        self.assertIn('alt="当日配图：示例：小模型也能把长纪要收成一页要点"', dated)
+        self.assertIn('src="cover.jpg"', dated)
+        self.assertIn(f'src="cards/{DAY}/cover.jpg"', index)
+        self.assertIn(f"{ORIGIN}/cards/{DAY}/cover.jpg", dated)
+        self.assert_share_targets_dated_card(index)
+        self.assert_share_targets_dated_card(dated)
+        self.assertEqual(
+            parse(index).tags[0][1]["data-share-url"],
+            parse(dated).tags[0][1]["data-share-url"],
+        )
+        css = (self.site / "card.css").read_text(encoding="utf-8")
+        self.assertEqual(css.count("aspect-ratio:"), 1)
+        self.assertIn("aspect-ratio: 1 / 1", css)
+        self.assertIn("--accent-deep: #B5521F", css)
+        self.assertIn("--card-max: 420px", css)
+
+    def test_ok_status_without_image_is_sync_failed(self):
+        transport = FixtureTransport(status={
+            "date": DAY,
+            "ok": True,
+            "image_file": "cover.webp",
+            "elapsed_seconds": 10,
+            "seed": None,
+            "error_code": None,
+            "error_detail": None,
+        })
+        log = self.publish(transport)
+        self.assertEqual(log["error_code"], "SYNC_FAILED")
+        html = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertIn("今日暂无配图：图片同步失败", html)
+
+    def test_missing_prompt_does_not_call_machine(self):
+        self.write_inbox(image_prompt="  ")
+        transport = FixtureTransport(online=True)
+        log = self.publish(transport)
+        self.assertEqual(transport.generate_calls, 0)
+        self.assertEqual(log["error_code"], "GENERATION_ERROR")
+        self.assertEqual(log["error_detail"], "缺少提示词")
+        self.assertIsNone(log["machine_online"])
+        html = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertIn("今日暂无配图：配图生成失败", html)
+        self.assertNotIn("缺少提示词", html)
+        self.assertNotIn("A quiet desk", html)
+
+    def test_prompt_is_not_published(self):
+        secret = "Absolutely no text, letters, numbers"
+        self.write_inbox(image_prompt=secret)
+        self.publish(FixtureTransport(online=False, detail="离线"))
+        html = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn(secret, html)
+        data = (self.data / f"{DAY}.json").read_text(encoding="utf-8")
+        self.assertNotIn(secret, data)
+
+    def test_html_is_escaped(self):
+        self.write_inbox(title='<img src=x onerror="alert(1)">')
+        self.publish(FixtureTransport(online=False, detail="离线"))
+        html = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("<img src=x", html)
+        self.assertIn("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;", html)
+
+    def test_rejects_non_http_source(self):
+        self.write_inbox(source_url="javascript:alert(1)")
+        with self.assertRaises(publish.PublishError):
+            self.publish(FixtureTransport(online=False))
+        self.assertFalse((self.site / "index.html").exists())
+
+    def test_bridge_ping_timeout_is_short(self):
+        bridge = self.tmp / "bridge.sh"
+        bridge.write_text("#!/bin/sh\nsleep 30\n", encoding="utf-8")
+        bridge.chmod(bridge.stat().st_mode | stat.S_IEXEC)
+        transport = publish.BridgeTransport(bridge, probe_timeout=1)
+        started = time.monotonic()
+        result = transport.probe()
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertFalse(result.online)
+        started = time.monotonic()
+        log = self.publish(transport)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(log["error_code"], "MACHINE_UNREACHABLE")
+        self.assertEqual(log["elapsed_seconds"], 0)
+
+    def test_local_transport_without_script_is_offline(self):
+        transport = publish.LocalScriptTransport(
+            script=self.tmp / "missing.ps1",
+            powershell="no-such-powershell",
+        )
+        result = transport.probe()
+        self.assertFalse(result.online)
+        log = self.publish(transport)
+        self.assertEqual(log["error_code"], "MACHINE_UNREACHABLE")
+        self.assertEqual(log["elapsed_seconds"], 0)
+
+    def test_publish_script_does_not_call_the_image_service(self):
+        source = (ROOT / "scripts" / "publish.py").read_text(encoding="utf-8")
+        self.assertNotIn("8188", source)
+        self.assertNotIn("127.0.0.1", source)
+        self.assertNotIn("urlopen", source)
+        self.assertNotIn("requests", source)
+
+    def test_square_cover_rule_is_shared(self):
+        css = (ROOT / "template" / "card.css").read_text(encoding="utf-8")
+        self.assertEqual(css.count("aspect-ratio:"), 1)
+        self.assertNotIn(".preview-note", css)
+        self.assertNotIn("fonts.googleapis", css)
+        js = (ROOT / "template" / "card.js").read_text(encoding="utf-8")
+        self.assertNotIn("fonts.googleapis", js)
+
+    def test_share_script(self):
+        completed = subprocess.run(
+            ["node", str(ROOT / "tests" / "test_share.js")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+
+    def test_repo_sample_matches_design_copy(self):
+        index = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+        dated = (ROOT / "site" / "cards" / DAY / "index.html").read_text(encoding="utf-8")
+        degraded = (ROOT / "examples" / "preview-degraded" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("card--ok", index)
+        self.assertIn("2026年12月2日 星期三", index)
+        self.assert_share_targets_dated_card(index)
+        self.assert_share_targets_dated_card(dated)
+        self.assert_public_clean(index)
+        self.assert_public_clean(dated)
+        cover = ROOT / "site" / "cards" / DAY / "cover.webp"
+        og = ROOT / "site" / "og-default.webp"
+        self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
+        self.assertIn(b"WEBP", cover.read_bytes()[:16])
+        self.assertTrue(og.read_bytes().startswith(b"RIFF"))
+        self.assertIn("今日暂无配图：电脑未开机", degraded)
+        self.assertIn("card--degraded", degraded)
+        self.assert_share_targets_dated_card(degraded)
+        self.assert_public_clean(degraded)
+        data = json.loads((ROOT / "data" / f"{DAY}.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["image"], "cover.webp")
+        self.assertEqual(data["image_status"], "ok")
+        self.assertIsNone(data["degraded_reason"])
+        self.assertNotIn("image_prompt", data)
+        log = json.loads((ROOT / "logs" / f"{DAY}.json").read_text(encoding="utf-8"))
+        self.assertTrue(log["sample"])
+        self.assertEqual(log["card_url"], SHARE)
+        self.assertEqual(log["inbox_path"], f"inbox/{DAY}.json")
+
+
+if __name__ == "__main__":
+    unittest.main()
