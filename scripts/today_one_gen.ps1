@@ -1,4 +1,4 @@
-# 今日一条 · 本机生图
+﻿# 今日一条 · 本机生图
 # 安装到：D:\ComfyUI\today_one_gen.ps1
 # 仓库里的这份是副本，真正执行时用上面的路径。
 #
@@ -10,6 +10,11 @@
 #
 # 本脚本只在生图电脑上运行。它先确认本机生图服务，再调用 D:\ComfyUI\qwen_gen.py。
 # 发布脚本不要自己去连生图服务。
+#
+# qwen_gen.py 把 --out 当作输出目录。把 --out 指到 cover.png 时，该路径会变成目录，
+# Test-Path 仍为真，随后 Image.open 对目录报 PermissionError。同一次出图的文件
+# 实际落在 ComfyUI 输出目录，名字像 Qwen21_20260922_.png。
+# 这里把 --out 指到 OutDir\.qwen-out，再只接受普通图片文件，写成 cover.webp 或 cover.jpg。
 #
 # 本脚本写出的失败码：
 #   SERVICE_NOT_READY   服务在 ReadyTimeoutSec（默认 90）秒内没有就绪
@@ -27,7 +32,8 @@ param(
     [string]$StatsUrl = "http://127.0.0.1:8188/system_stats",
     [int]$ReadyTimeoutSec = 90,
     [int]$GenerateTimeoutSec = 1800,
-    [string]$Python = ""
+    [string]$Python = "",
+    [string]$ComfyOutput = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,6 +42,7 @@ $ProgressPreference = "SilentlyContinue"
 $script:WroteStatus = $false
 $script:DateValue = $null
 $script:StatusPath = Join-Path $OutDir "status.json"
+$script:QwenOut = Join-Path $OutDir ".qwen-out"
 
 function Escape-JsonText([string]$Value) {
     if ($null -eq $Value) { return "" }
@@ -169,6 +176,119 @@ function Read-Seed([string]$Text) {
     return $null
 }
 
+function Test-ImageFile([string]$Path) {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    $info = $null
+    try {
+        $info = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    } catch {
+        return $false
+    }
+    if ($null -eq $info -or $info.PSIsContainer) { return $false }
+    if ($info.Length -lt 24) { return $false }
+    $ext = $info.Extension.ToLowerInvariant()
+    if ($ext -ne ".png" -and $ext -ne ".jpg" -and $ext -ne ".jpeg" -and $ext -ne ".webp") {
+        return $false
+    }
+    $stream = $null
+    $read = 0
+    $buf = New-Object byte[] 16
+    try {
+        $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        $read = $stream.Read($buf, 0, 16)
+    } catch {
+        return $false
+    } finally {
+        if ($null -ne $stream) { $stream.Dispose() }
+    }
+    if ($read -lt 12) { return $false }
+    $isPng = ($buf[0] -eq 137 -and $buf[1] -eq 80 -and $buf[2] -eq 78 -and $buf[3] -eq 71)
+    $isJpg = ($buf[0] -eq 255 -and $buf[1] -eq 216)
+    $isWebp = ($buf[0] -eq 82 -and $buf[1] -eq 73 -and $buf[2] -eq 70 -and $buf[3] -eq 70 -and $buf[8] -eq 87 -and $buf[9] -eq 69 -and $buf[10] -eq 66 -and $buf[11] -eq 80)
+    return ($isPng -or $isJpg -or $isWebp)
+}
+
+function Add-RecentImages {
+    param(
+        $List,
+        [string]$Root,
+        [datetime]$NotBeforeUtc
+    )
+    if ([string]::IsNullOrWhiteSpace($Root)) { return }
+    # 缺少的盘符在 PowerShell 里会抛错，不能当成“目录不存在”。
+    $rootItem = $null
+    try {
+        if (-not (Test-Path -LiteralPath $Root -ErrorAction Stop)) { return }
+        $rootItem = Get-Item -LiteralPath $Root -Force -ErrorAction Stop
+    } catch {
+        return
+    }
+    if ($null -eq $rootItem) { return }
+    $files = @()
+    if ($rootItem.PSIsContainer) {
+        $files = @(Get-ChildItem -LiteralPath $rootItem.FullName -Recurse -Force -File -ErrorAction SilentlyContinue)
+    } else {
+        $files = @($rootItem)
+    }
+    foreach ($file in $files) {
+        if ($null -eq $file -or $file.PSIsContainer) { continue }
+        if ($file.LastWriteTimeUtc -lt $NotBeforeUtc) { continue }
+        if (Test-ImageFile $file.FullName) {
+            [void]$List.Add($file)
+        }
+    }
+}
+
+function Select-NewestPath {
+    param(
+        $Files,
+        [switch]$PreferQwen21
+    )
+    $pool = New-Object System.Collections.Generic.List[System.IO.FileInfo]
+    if ($PreferQwen21) {
+        foreach ($file in $Files) {
+            if ($file -isnot [System.IO.FileInfo]) { continue }
+            if ($file.Name.StartsWith("Qwen21")) {
+                [void]$pool.Add($file)
+            }
+        }
+    }
+    if ($pool.Count -eq 0) {
+        foreach ($file in $Files) {
+            if ($file -is [System.IO.FileInfo]) { [void]$pool.Add($file) }
+        }
+    }
+    $best = $null
+    foreach ($file in $pool) {
+        if ($null -eq $best -or $file.LastWriteTimeUtc -gt $best.LastWriteTimeUtc) {
+            $best = $file
+        }
+    }
+    if ($null -eq $best) { return "" }
+    return [string]$best.FullName
+}
+
+function Remove-CoverPngDirectories([string]$Root) {
+    if ([string]::IsNullOrWhiteSpace($Root)) { return }
+    if (-not (Test-Path -LiteralPath $Root)) { return }
+    $direct = Join-Path $Root "cover.png"
+    $nested = @()
+    if (Test-Path -LiteralPath $Root -PathType Container) {
+        $nested = @(Get-ChildItem -LiteralPath $Root -Recurse -Force -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq "cover.png" })
+    }
+    $ordered = @($nested | Sort-Object { $_.FullName.Length } -Descending)
+    foreach ($dir in $ordered) {
+        if ($null -eq $dir) { continue }
+        if (Test-Path -LiteralPath $dir.FullName -PathType Container) {
+            Remove-Item -LiteralPath $dir.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if (Test-Path -LiteralPath $direct -PathType Container) {
+        Remove-Item -LiteralPath $direct -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Invoke-Native {
     param(
         [string]$FileName,
@@ -280,9 +400,15 @@ raise SystemExit(subprocess.call(command))
 '@
     [System.IO.File]::WriteAllText($launcherPath, $launcher.Replace("`r`n", "`n"), $utf8)
 
-    $pngPath = Join-Path $OutDir "cover.png"
+    # --out 必须是目录。cover.png 这个名字留给压缩结果之前的清理，不能再交给生图程序。
+    Remove-CoverPngDirectories $OutDir
+    if (Test-Path -LiteralPath $script:QwenOut) {
+        Remove-Item -LiteralPath $script:QwenOut -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    New-Item -ItemType Directory -Force -Path $script:QwenOut | Out-Null
     $genSw = [System.Diagnostics.Stopwatch]::StartNew()
-    $exitCode = Invoke-Native -FileName $pythonExe -Arguments @($launcherPath, $promptPath, $QwenGen, $pngPath) -WorkDir $OutDir -StdoutPath $stdoutPath -StderrPath $stderrPath -TimeoutMs ($GenerateTimeoutSec * 1000)
+    $notBefore = [datetime]::UtcNow.AddSeconds(-3)
+    $exitCode = Invoke-Native -FileName $pythonExe -Arguments @($launcherPath, $promptPath, $QwenGen, $script:QwenOut) -WorkDir $OutDir -StdoutPath $stdoutPath -StderrPath $stderrPath -TimeoutMs ($GenerateTimeoutSec * 1000)
     $elapsed = [int][Math]::Round($genSw.Elapsed.TotalSeconds)
     if ($null -eq $exitCode) {
         Save-RunStatus -Ok $false -ImageFile $null -Elapsed $GenerateTimeoutSec -Seed $null -Code "GENERATION_TIMEOUT" -Detail "出图超过时限" -Date $script:DateValue
@@ -295,21 +421,80 @@ raise SystemExit(subprocess.call(command))
     if (Test-Path -LiteralPath $stderrPath) { $stderrText = [System.IO.File]::ReadAllText($stderrPath) }
     $seed = Read-Seed ($stdoutText + "`n" + $stderrText)
 
-    if ($exitCode -ne 0 -or -not (Test-Path -LiteralPath $pngPath)) {
-        $detail = $stderrText
-        if ([string]::IsNullOrWhiteSpace($detail)) { $detail = $stdoutText }
-        if ([string]::IsNullOrWhiteSpace($detail)) { $detail = "生图程序退出码 $exitCode" }
+    $source = ""
+    if ($exitCode -eq 0) {
+        $localImages = New-Object System.Collections.Generic.List[System.IO.FileInfo]
+        Add-RecentImages -List $localImages -Root $OutDir -NotBeforeUtc $notBefore
+        $source = Select-NewestPath -Files $localImages
+        if ([string]::IsNullOrWhiteSpace($source)) {
+            $fromComfy = New-Object System.Collections.Generic.List[System.IO.FileInfo]
+            $comfyRoots = New-Object System.Collections.Generic.List[string]
+            if (-not [string]::IsNullOrWhiteSpace($ComfyOutput)) {
+                [void]$comfyRoots.Add($ComfyOutput)
+            }
+            $qwenDir = Split-Path -Parent $QwenGen
+            if (-not [string]::IsNullOrWhiteSpace($qwenDir)) {
+                [void]$comfyRoots.Add((Join-Path $qwenDir "output"))
+                [void]$comfyRoots.Add((Join-Path (Join-Path $qwenDir "ComfyUI") "output"))
+            }
+            [void]$comfyRoots.Add("D:\ComfyUI\output")
+            [void]$comfyRoots.Add("D:\ComfyUI\ComfyUI\output")
+            $seenRoots = @{}
+            foreach ($root in $comfyRoots) {
+                if ([string]::IsNullOrWhiteSpace($root)) { continue }
+                $key = $root.ToLowerInvariant()
+                if ($seenRoots.ContainsKey($key)) { continue }
+                $seenRoots[$key] = $true
+                Add-RecentImages -List $fromComfy -Root $root -NotBeforeUtc $notBefore
+            }
+            $source = Select-NewestPath -Files $fromComfy -PreferQwen21
+        }
+    }
+
+    if ($exitCode -ne 0 -or [string]::IsNullOrWhiteSpace($source) -or -not (Test-ImageFile $source)) {
+        $detail = $null
+        if ($exitCode -ne 0) {
+            $detail = $stderrText
+            if ([string]::IsNullOrWhiteSpace($detail)) { $detail = $stdoutText }
+            if ([string]::IsNullOrWhiteSpace($detail)) { $detail = "生图程序退出码 $exitCode" }
+        } else {
+            $coverDir = Join-Path $OutDir "cover.png"
+            if (Test-Path -LiteralPath $coverDir -PathType Container) {
+                $detail = "生图结果是目录而不是图片文件"
+            } else {
+                $detail = "生图程序没有写出可用的图片文件"
+            }
+        }
         Save-RunStatus -Ok $false -ImageFile $null -Elapsed $elapsed -Seed $seed -Code "GENERATION_ERROR" -Detail $detail -Date $script:DateValue
         exit 3
     }
 
+    $ext = [System.IO.Path]::GetExtension($source)
+    if ([string]::IsNullOrWhiteSpace($ext)) { $ext = ".png" }
+    $sourceCopy = Join-Path $OutDir (".source-cover" + $ext)
+    if (Test-Path -LiteralPath $sourceCopy) {
+        Remove-Item -LiteralPath $sourceCopy -Force -ErrorAction SilentlyContinue
+    }
+    [System.IO.File]::Copy($source, $sourceCopy, $true)
+    $tempPaths += $sourceCopy
+    if (-not (Test-ImageFile $sourceCopy)) {
+        Save-RunStatus -Ok $false -ImageFile $null -Elapsed $elapsed -Seed $seed -Code "GENERATION_ERROR" -Detail "生图结果不是图片文件" -Date $script:DateValue
+        exit 3
+    }
+    # 图片已经复制成普通文件。删掉 cover.png 目录，避免压缩步骤再去打开它。
+    Remove-CoverPngDirectories $OutDir
+
     $webpPath = Join-Path $OutDir "cover.webp"
     $jpgPath = Join-Path $OutDir "cover.jpg"
     $converter = @'
+import os
 import sys
 from PIL import Image
 
 src, webp_path, jpg_path = sys.argv[1:4]
+if not os.path.isfile(src):
+    sys.stderr.write("source is not a regular image file\n")
+    raise SystemExit(2)
 image = Image.open(src).convert("RGB")
 image.thumbnail((1024, 1024))
 try:
@@ -320,28 +505,33 @@ except Exception:
     print("FORMAT=jpeg")
 '@
     [System.IO.File]::WriteAllText($convertPath, $converter.Replace("`r`n", "`n"), $utf8)
-    $convertCode = Invoke-Native -FileName $pythonExe -Arguments @($convertPath, $pngPath, $webpPath, $jpgPath) -WorkDir $OutDir -StdoutPath $convertOut -StderrPath $convertErr -TimeoutMs 120000
+    $convertCode = Invoke-Native -FileName $pythonExe -Arguments @($convertPath, $sourceCopy, $webpPath, $jpgPath) -WorkDir $OutDir -StdoutPath $convertOut -StderrPath $convertErr -TimeoutMs 120000
 
     $imageName = $null
-    if (Test-Path -LiteralPath $webpPath) {
+    if ((Test-Path -LiteralPath $webpPath -PathType Leaf) -and (Test-ImageFile $webpPath)) {
         $imageName = "cover.webp"
-    } elseif (Test-Path -LiteralPath $jpgPath) {
+    } elseif ((Test-Path -LiteralPath $jpgPath -PathType Leaf) -and (Test-ImageFile $jpgPath)) {
         $imageName = "cover.jpg"
     } else {
         $ffmpeg = Get-Command ffmpeg -ErrorAction SilentlyContinue
         if ($ffmpeg) {
-            & $ffmpeg.Source -y -i $pngPath -vf "scale='min(1024,iw)':-2" -c:v libwebp -quality 90 $webpPath
-            if (Test-Path -LiteralPath $webpPath) {
+            & $ffmpeg.Source -y -i $sourceCopy -vf "scale='min(1024,iw)':-2" -c:v libwebp -quality 90 $webpPath
+            if ((Test-Path -LiteralPath $webpPath -PathType Leaf) -and (Test-ImageFile $webpPath)) {
                 $imageName = "cover.webp"
             } else {
-                & $ffmpeg.Source -y -i $pngPath -vf "scale='min(1024,iw)':-2" -q:v 2 $jpgPath
-                if (Test-Path -LiteralPath $jpgPath) { $imageName = "cover.jpg" }
+                & $ffmpeg.Source -y -i $sourceCopy -vf "scale='min(1024,iw)':-2" -q:v 2 $jpgPath
+                if ((Test-Path -LiteralPath $jpgPath -PathType Leaf) -and (Test-ImageFile $jpgPath)) {
+                    $imageName = "cover.jpg"
+                }
             }
         }
     }
     if (-not $imageName) {
         $convertDetail = ""
         if (Test-Path -LiteralPath $convertErr) { $convertDetail = [System.IO.File]::ReadAllText($convertErr) }
+        if ([string]::IsNullOrWhiteSpace($convertDetail) -and $null -ne $convertCode) {
+            $convertDetail = "图片压缩失败，退出码 $convertCode"
+        }
         if ([string]::IsNullOrWhiteSpace($convertDetail)) { $convertDetail = "图片压缩失败" }
         Save-RunStatus -Ok $false -ImageFile $null -Elapsed $elapsed -Seed $seed -Code "GENERATION_ERROR" -Detail $convertDetail -Date $script:DateValue
         exit 3
@@ -358,4 +548,8 @@ except Exception:
     exit 1
 } finally {
     Remove-TempFiles $tempPaths
+    Remove-CoverPngDirectories $OutDir
+    if ($script:QwenOut -and (Test-Path -LiteralPath $script:QwenOut)) {
+        Remove-Item -LiteralPath $script:QwenOut -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }

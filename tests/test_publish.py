@@ -20,6 +20,13 @@ import publish  # noqa: E402
 TZ = publish.TZ
 DAY = "2026-12-02"
 ORIGIN = "https://blues-yang115.github.io/today-one"
+SAMPLE_SOURCE = "https://example.com/sample/today-one-demo"
+OFFICIAL_TITLE = "Cursor 正式更名为 Grok Build"
+OFFICIAL_SUMMARY = (
+    "官方宣布桌面端改名为 Grok Build；Agents Window 已重写，官方称整体更快、更省内存，"
+    "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
+)
+OFFICIAL_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 FORBIDDEN = (
     "8188",
@@ -138,7 +145,7 @@ class PublishTests(unittest.TestCase):
             "date": DAY,
             "title": "示例：小模型也能把长纪要收成一页要点",
             "summary": "示例文案，并非真实报道。它把「先压缩再提问」讲清楚了，适合先花两分钟看方法。",
-            "source_url": "https://example.com/sample/today-one-demo",
+            "source_url": SAMPLE_SOURCE,
             "image_prompt": "A quiet desk with blank paper.",
         }
         payload.update(overrides)
@@ -169,7 +176,7 @@ class PublishTests(unittest.TestCase):
         self.assertIn(SHARE, html)
         self.assertNotIn('href="/"', html)
 
-    def assert_share_targets_dated_card(self, html):
+    def assert_share_targets_dated_card(self, html, source_url=SAMPLE_SOURCE):
         page = parse(html)
         root = next(attrs for tag, attrs in page.tags if tag == "html")
         self.assertEqual(root["data-share-url"], SHARE)
@@ -188,7 +195,7 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(link["target"], "_blank")
         self.assertIn("noopener", link["rel"])
         self.assertIn("noreferrer", link["rel"])
-        self.assertEqual(link["href"], "https://example.com/sample/today-one-demo")
+        self.assertEqual(link["href"], source_url)
         buttons = [attrs for tag, attrs in page.tags if tag == "button"]
         self.assertTrue(any("data-share" in attrs for attrs in buttons))
         self.assertTrue(any("data-copy" in attrs for attrs in buttons))
@@ -411,32 +418,49 @@ class PublishTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
 
-    def test_repo_sample_matches_design_copy(self):
+    def test_design_sample_fixtures(self):
+        inbox = json.loads((ROOT / "examples" / "inbox" / f"{DAY}.json").read_text(encoding="utf-8"))
+        self.assertEqual(inbox["source_url"], SAMPLE_SOURCE)
+        self.assertIn("示例", inbox["title"])
+        degraded = (ROOT / "examples" / "preview-degraded" / "index.html").read_text(encoding="utf-8")
+        degraded_dated = (ROOT / "examples" / "preview-degraded" / "cards" / DAY / "index.html").read_text(encoding="utf-8")
+        for html in (degraded, degraded_dated):
+            self.assertIn("今日暂无配图：电脑未开机", html)
+            self.assertIn("card--degraded", html)
+            self.assertIn("示例：小模型也能把长纪要收成一页要点", html)
+            self.assert_share_targets_dated_card(html, SAMPLE_SOURCE)
+            self.assert_public_clean(html)
+
+    def test_published_official_card(self):
         index = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         dated = (ROOT / "site" / "cards" / DAY / "index.html").read_text(encoding="utf-8")
-        degraded = (ROOT / "examples" / "preview-degraded" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("card--ok", index)
-        self.assertIn("2026年12月2日 星期三", index)
-        self.assert_share_targets_dated_card(index)
-        self.assert_share_targets_dated_card(dated)
-        self.assert_public_clean(index)
-        self.assert_public_clean(dated)
-        cover = ROOT / "site" / "cards" / DAY / "cover.webp"
-        og = ROOT / "site" / "og-default.webp"
-        self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
-        self.assertIn(b"WEBP", cover.read_bytes()[:16])
-        self.assertTrue(og.read_bytes().startswith(b"RIFF"))
-        self.assertIn("今日暂无配图：电脑未开机", degraded)
-        self.assertIn("card--degraded", degraded)
-        self.assert_share_targets_dated_card(degraded)
-        self.assert_public_clean(degraded)
         data = json.loads((ROOT / "data" / f"{DAY}.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["title"], OFFICIAL_TITLE)
+        self.assertEqual(data["summary"], OFFICIAL_SUMMARY)
+        self.assertEqual(data["source_url"], OFFICIAL_SOURCE)
         self.assertEqual(data["image"], "cover.webp")
         self.assertEqual(data["image_status"], "ok")
         self.assertIsNone(data["degraded_reason"])
         self.assertNotIn("image_prompt", data)
+        self.assertNotEqual(data["source_url"], SAMPLE_SOURCE)
+        for html in (index, dated):
+            self.assertIn("card--ok", html)
+            self.assertIn("2026年12月2日 星期三", html)
+            self.assertIn(OFFICIAL_TITLE, html)
+            self.assertIn(OFFICIAL_SUMMARY, html)
+            self.assertNotIn(SAMPLE_SOURCE, html)
+            self.assert_share_targets_dated_card(html, OFFICIAL_SOURCE)
+            self.assert_public_clean(html)
+        cover = ROOT / "site" / "cards" / DAY / "cover.webp"
+        og = ROOT / "site" / "og-default.webp"
+        self.assertTrue(cover.is_file())
+        self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
+        self.assertIn(b"WEBP", cover.read_bytes()[:16])
+        self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{DAY}.json").read_text(encoding="utf-8"))
-        self.assertTrue(log["sample"])
+        self.assertNotIn("sample", log)
+        self.assertEqual(log["image_status"], "ok")
+        self.assertIsNone(log["error_code"])
         self.assertEqual(log["card_url"], SHARE)
         self.assertEqual(log["inbox_path"], f"inbox/{DAY}.json")
 
