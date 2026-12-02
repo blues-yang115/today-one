@@ -29,11 +29,11 @@ Qwen Image 2.1 使用 Qwen Research License，仅供研究与评估。个人预�
 
 ## 示例数据
 
-`examples/inbox/2026-12-02.json` 是设计稿里的示例选题，不是真实报道。仓库里的 `site/` 用这张卡做审查预览：封面是设计稿插画导出的 `cover.webp`，不是本机模型出的图。运行记录里 `sample` 为 true。
+`examples/inbox/2026-12-02.json` 是设计稿里的示例选题，不是真实报道。无图降级的同一张示例在 `examples/preview-degraded/`，原因是「电脑未开机」。设计稿文案的检查放在这些示例上。
+
+`site/` 里是已经公开的 2026-12-02 正式卡片。标题、摘要、原文链接和封面以页面和 `data/2026-12-02.json` 为准。`logs/2026-12-02.json` 没有 `sample` 字段。
 
 日期按 Asia/Shanghai 计算。2026-12-02 是星期三，页面上写「2026年12月2日 星期三」。
-
-无图降级的同一张示例在 `examples/preview-degraded/`，原因是「电脑未开机」。
 
 ## 本地预览
 
@@ -43,9 +43,9 @@ Qwen Image 2.1 使用 Qwen Research License，仅供研究与评估。个人预�
 python3 -m http.server 8765
 ```
 
-- 有图示例：<http://127.0.0.1:8765/site/>
+- 正式卡片：<http://127.0.0.1:8765/site/>
 - 同一张卡的稳定路径：<http://127.0.0.1:8765/site/cards/2026-12-02/>
-- 无图降级：<http://127.0.0.1:8765/examples/preview-degraded/>
+- 无图降级示例：<http://127.0.0.1:8765/examples/preview-degraded/>
 
 也可以只看正式站点目录：
 
@@ -55,7 +55,7 @@ cd site && python3 -m http.server 8765
 
 然后打开 <http://127.0.0.1:8765/> 和 <http://127.0.0.1:8765/cards/2026-12-02/>。
 
-点「阅读原文」会打开示例链接。点「复制链接」应出现「链接已复制」，剪贴板里是 `https://blues-yang115.github.io/today-one/cards/2026-12-02/`，不是站点根。点「分享」时，支持系统分享就用这个带日期的地址；取消分享不会再复制。
+点「阅读原文」会打开这张卡的原文链接。点「复制链接」应出现「链接已复制」，剪贴板里是 `https://blues-yang115.github.io/today-one/cards/2026-12-02/`，不是站点根。点「分享」时，支持系统分享就用这个带日期的地址；取消分享不会再复制。
 
 ## 怎么验证
 
@@ -63,7 +63,7 @@ cd site && python3 -m http.server 8765
 python3 -m unittest discover -s tests -v
 ```
 
-测试覆盖五种降级、分享地址、公开页不泄露内部信息，以及在未确认前拒绝更新 `gh-pages`。本机脚本在装有 `pwsh` 时会再跑缺少提示词、服务未就绪、生成失败和超时。不需要真的等 1800 秒。
+测试覆盖五种降级、分享地址、公开页不泄露内部信息，以及在未确认前拒绝更新 `gh-pages`。本机脚本在装有 `pwsh` 时会再跑缺少提示词、服务未就绪、生成失败、超时，以及「目录不能当成图片」。不需要真的等 1800 秒。
 
 用一份假的状态也可以在本地重新生成页面，例如无图发布：
 
@@ -75,7 +75,7 @@ python3 scripts/publish.py \
   --no-team-log
 ```
 
-这会改写 `site/`。审查示例若被覆盖，用下面的命令可以放回设计稿封面：
+这会改写 `site/`。当前仓库里的 `site/` 是正式卡片。用设计稿封面只适合本地查看示例收件箱：
 
 ```bash
 python3 scripts/publish.py \
@@ -104,10 +104,10 @@ powershell -File D:\ComfyUI\today_one_gen.ps1 -Inbox <inbox.json> -OutDir <out_d
 脚本读取收件箱里的 `image_prompt` 和 `date`。先访问本机 `http://127.0.0.1:8188/system_stats`，90 秒内没有就绪就记下 `SERVICE_NOT_READY` 并结束。就绪后调用：
 
 ```text
-D:\ComfyUI\qwen_gen.py "<prompt>" --size 1024x1024 --steps 25 --out <out_dir>\cover.png
+D:\ComfyUI\qwen_gen.py "<prompt>" --size 1024x1024 --steps 25 --out <out_dir>\.qwen-out
 ```
 
-出图时限 1800 秒，从开始生成算起。成功后把图压成 WebP，压不成则用高质量 JPEG，长边不超过 1024。无论成败都写 `status.json`。
+`--out` 是目录。图片会写进这个目录，或者写进 ComfyUI 自己的输出目录，文件名可能是 `Qwen21_` 开头的 PNG。脚本只把普通图片文件当成成功结果，再压成 WebP，压不成则用高质量 JPEG，长边不超过 1024。成功时 `status.json` 的 `ok` 为 true，`image_file` 为 `cover.webp` 或 `cover.jpg`。出图时限 1800 秒，从开始生成算起。无论成败都写 `status.json`。
 
 项目侧收件箱的约定路径是 `/workspace/team/projects/今日一条/inbox/YYYY-MM-DD.json`。这个路径只写在脚本和这篇说明里。提示词模板在 `template/image-prompt.template.txt`，画面里不要出字。
 
