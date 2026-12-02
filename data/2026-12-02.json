@@ -1,8 +1,8 @@
 {
   "date": "2026-12-02",
-  "title": "示例：小模型也能把长纪要收成一页要点",
-  "summary": "示例文案，并非真实报道。它把「先压缩再提问」讲清楚了，适合先花两分钟看方法。",
-  "source_url": "https://example.com/sample/today-one-demo",
+  "title": "Cursor 正式更名为 Grok Build",
+  "summary": "官方宣布桌面端改名为 Grok Build；Agents Window 已重写，官方称整体更快、更省内存，约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。",
+  "source_url": "https://grok.com/news/cursor-is-now-grok-build",
   "image": "cover.webp",
   "image_status": "ok",
   "degraded_reason": null
