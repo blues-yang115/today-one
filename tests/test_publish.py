@@ -21,13 +21,22 @@ TZ = publish.TZ
 DAY = "2026-12-02"
 ORIGIN = "https://blues-yang115.github.io/today-one"
 SAMPLE_SOURCE = "https://example.com/sample/today-one-demo"
-OFFICIAL_TITLE = "Cursor 正式更名为 Grok Build"
-OFFICIAL_SUMMARY = (
+PREVIOUS_TITLE = "Cursor 正式更名为 Grok Build"
+PREVIOUS_SUMMARY = (
     "官方宣布桌面端改名为 Grok Build；Agents Window 已重写，官方称整体更快、更省内存，"
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
-OFFICIAL_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
+PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
+OFFICIAL_DAY = "2026-12-03"
+OFFICIAL_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
+OFFICIAL_SUMMARY = (
+    "官方称 Gemini 4 Live 首次出声约 0.39 秒，比 Gemini 3.8 Live 快 3 倍以上，已在 Gemini 应用和 Antigravity 提供；"
+    "Gemini 4 Live Translate 同传覆盖 70 多种语言，正在 Google 翻译和 Google Meet 上线。"
+)
+OFFICIAL_SOURCE = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/"
+OFFICIAL_DATE_LABEL = "2026年12月3日 星期四"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
+OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
     "8188",
     "127.0.0.1",
@@ -170,24 +179,24 @@ class PublishTests(unittest.TestCase):
         dated = (self.site / "cards" / DAY / "index.html").read_text(encoding="utf-8")
         return index, dated
 
-    def assert_public_clean(self, html):
+    def assert_public_clean(self, html, share=SHARE):
         for token in FORBIDDEN:
             self.assertNotIn(token, html, token)
-        self.assertIn(SHARE, html)
+        self.assertIn(share, html)
         self.assertNotIn('href="/"', html)
 
-    def assert_share_targets_dated_card(self, html, source_url=SAMPLE_SOURCE):
+    def assert_share_targets_dated_card(self, html, source_url=SAMPLE_SOURCE, share=SHARE):
         page = parse(html)
         root = next(attrs for tag, attrs in page.tags if tag == "html")
-        self.assertEqual(root["data-share-url"], SHARE)
+        self.assertEqual(root["data-share-url"], share)
         self.assertTrue(root["data-share-title"].endswith("· 今日一条"))
         metas = meta_map(page)
-        self.assertEqual(metas["og:url"], SHARE)
+        self.assertEqual(metas["og:url"], share)
         self.assertEqual(metas["og:type"], "article")
         self.assertEqual(metas["twitter:card"], "summary_large_image")
         self.assertEqual(metas["theme-color"], "#FFF8F1")
         canonical = next(attrs["href"] for tag, attrs in page.tags if tag == "link" and attrs.get("rel") == "canonical")
-        self.assertEqual(canonical, SHARE)
+        self.assertEqual(canonical, share)
         self.assertNotEqual(root["data-share-url"], ORIGIN + "/")
         headings = [tag for tag, _attrs in page.tags if tag == "h1"]
         self.assertEqual(headings, ["h1"])
@@ -204,6 +213,7 @@ class PublishTests(unittest.TestCase):
     def test_weekday_uses_shanghai_calendar(self):
         self.assertEqual(publish.format_date_label(datetime(2026, 12, 2).date()), "2026年12月2日 星期三")
         self.assertEqual(publish.format_date_label(datetime(2026, 12, 1).date()), "2026年12月1日 星期二")
+        self.assertEqual(publish.format_date_label(datetime(2026, 12, 3).date()), "2026年12月3日 星期四")
 
     def test_offline_publishes_immediately(self):
         class Sleepy:
@@ -433,8 +443,10 @@ class PublishTests(unittest.TestCase):
 
     def test_published_official_card(self):
         index = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
-        dated = (ROOT / "site" / "cards" / DAY / "index.html").read_text(encoding="utf-8")
-        data = json.loads((ROOT / "data" / f"{DAY}.json").read_text(encoding="utf-8"))
+        dated = (ROOT / "site" / "cards" / OFFICIAL_DAY / "index.html").read_text(encoding="utf-8")
+        previous = (ROOT / "site" / "cards" / DAY / "index.html").read_text(encoding="utf-8")
+        data = json.loads((ROOT / "data" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
+        previous_data = json.loads((ROOT / "data" / f"{DAY}.json").read_text(encoding="utf-8"))
         self.assertEqual(data["title"], OFFICIAL_TITLE)
         self.assertEqual(data["summary"], OFFICIAL_SUMMARY)
         self.assertEqual(data["source_url"], OFFICIAL_SOURCE)
@@ -443,26 +455,34 @@ class PublishTests(unittest.TestCase):
         self.assertIsNone(data["degraded_reason"])
         self.assertNotIn("image_prompt", data)
         self.assertNotEqual(data["source_url"], SAMPLE_SOURCE)
+        self.assertNotIn("已在 Gemini 应用和 Antigravity 提供；同传覆盖", data["summary"])
         for html in (index, dated):
             self.assertIn("card--ok", html)
-            self.assertIn("2026年12月2日 星期三", html)
+            self.assertIn(OFFICIAL_DATE_LABEL, html)
             self.assertIn(OFFICIAL_TITLE, html)
             self.assertIn(OFFICIAL_SUMMARY, html)
             self.assertNotIn(SAMPLE_SOURCE, html)
-            self.assert_share_targets_dated_card(html, OFFICIAL_SOURCE)
-            self.assert_public_clean(html)
-        cover = ROOT / "site" / "cards" / DAY / "cover.webp"
+            self.assert_share_targets_dated_card(html, OFFICIAL_SOURCE, share=OFFICIAL_SHARE)
+            self.assert_public_clean(html, share=OFFICIAL_SHARE)
+        self.assertIn(PREVIOUS_TITLE, previous)
+        self.assertIn("2026年12月2日 星期三", previous)
+        self.assertEqual(previous_data["title"], PREVIOUS_TITLE)
+        self.assertEqual(previous_data["summary"], PREVIOUS_SUMMARY)
+        self.assertEqual(previous_data["source_url"], PREVIOUS_SOURCE)
+        cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
+        previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
         self.assertIn(b"WEBP", cover.read_bytes()[:16])
+        self.assertTrue(previous_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
-        log = json.loads((ROOT / "logs" / f"{DAY}.json").read_text(encoding="utf-8"))
+        log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
         self.assertEqual(log["image_status"], "ok")
         self.assertIsNone(log["error_code"])
-        self.assertEqual(log["card_url"], SHARE)
-        self.assertEqual(log["inbox_path"], f"inbox/{DAY}.json")
+        self.assertEqual(log["card_url"], OFFICIAL_SHARE)
+        self.assertEqual(log["inbox_path"], f"inbox/{OFFICIAL_DAY}.json")
 
 
 if __name__ == "__main__":
