@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-04",
+  "title": "MiniMax 发布 M4",
+  "summary": "官方称 MiniMax M4 原生多模态，总参 2.74T、每 token 激活 66B，上下文 100 万 token；权重将在完成内部和第三方安全评估后开源，官方希望未来几周内完成。",
+  "source_url": "https://www.minimax.io/blog/m4",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}
