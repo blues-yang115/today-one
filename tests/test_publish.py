@@ -27,14 +27,22 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-03"
-OFFICIAL_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
+OFFICIAL_DAY = "2026-12-04"
+OFFICIAL_TITLE = "MiniMax 发布 M4"
 OFFICIAL_SUMMARY = (
+    "官方称 MiniMax M4 原生多模态，总参 2.74T、每 token 激活 66B，上下文 100 万 token；"
+    "权重将在完成内部和第三方安全评估后开源，官方希望未来几周内完成。"
+)
+OFFICIAL_SOURCE = "https://www.minimax.io/blog/m4"
+OFFICIAL_DATE_LABEL = "2026年12月4日 星期五"
+RETAINED_DAY = "2026-12-03"
+RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
+RETAINED_SUMMARY = (
     "官方称 Gemini 4 Live 首次出声约 0.39 秒，比 Gemini 3.8 Live 快 3 倍以上，已在 Gemini 应用和 Antigravity 提供；"
     "Gemini 4 Live Translate 同传覆盖 70 多种语言，正在 Google 翻译和 Google Meet 上线。"
 )
-OFFICIAL_SOURCE = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/"
-OFFICIAL_DATE_LABEL = "2026年12月3日 星期四"
+RETAINED_SOURCE = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/"
+RETAINED_DATE_LABEL = "2026年12月3日 星期四"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -455,7 +463,7 @@ class PublishTests(unittest.TestCase):
         self.assertIsNone(data["degraded_reason"])
         self.assertNotIn("image_prompt", data)
         self.assertNotEqual(data["source_url"], SAMPLE_SOURCE)
-        self.assertNotIn("已在 Gemini 应用和 Antigravity 提供；同传覆盖", data["summary"])
+        self.assertNotIn("100 万上下文，官方称开放权重随后放出", data["summary"])
         for html in (index, dated):
             self.assertIn("card--ok", html)
             self.assertIn(OFFICIAL_DATE_LABEL, html)
@@ -469,13 +477,22 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(previous_data["title"], PREVIOUS_TITLE)
         self.assertEqual(previous_data["summary"], PREVIOUS_SUMMARY)
         self.assertEqual(previous_data["source_url"], PREVIOUS_SOURCE)
+        retained = (ROOT / "site" / "cards" / RETAINED_DAY / "index.html").read_text(encoding="utf-8")
+        retained_data = json.loads((ROOT / "data" / f"{RETAINED_DAY}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE, retained)
+        self.assertIn(RETAINED_DATE_LABEL, retained)
+        self.assertEqual(retained_data["title"], RETAINED_TITLE)
+        self.assertEqual(retained_data["summary"], RETAINED_SUMMARY)
+        self.assertEqual(retained_data["source_url"], RETAINED_SOURCE)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
+        retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
         self.assertIn(b"WEBP", cover.read_bytes()[:16])
         self.assertTrue(previous_cover.is_file())
+        self.assertTrue(retained_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
