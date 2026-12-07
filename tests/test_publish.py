@@ -27,14 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-04"
-OFFICIAL_TITLE = "MiniMax 发布 M4"
+OFFICIAL_DAY = "2026-12-07"
+OFFICIAL_TITLE = "阿里开源 Qwen4-35B-A3B"
 OFFICIAL_SUMMARY = (
-    "官方称 MiniMax M4 原生多模态，总参 2.74T、每 token 激活 66B，上下文 100 万 token；"
-    "权重将在完成内部和第三方安全评估后开源，官方希望未来几周内完成。"
+    "原生多模态 MoE，总参 35B、激活 3B，100 万上下文，Apache 2.0；官方称量化后可单卡运行。"
 )
-OFFICIAL_SOURCE = "https://www.minimax.io/blog/m4"
-OFFICIAL_DATE_LABEL = "2026年12月4日 星期五"
+OFFICIAL_SOURCE = "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+OFFICIAL_DATE_LABEL = "2026年12月7日 星期一"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -43,6 +42,14 @@ RETAINED_SUMMARY = (
 )
 RETAINED_SOURCE = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/"
 RETAINED_DATE_LABEL = "2026年12月3日 星期四"
+RETAINED_DAY_04 = "2026-12-04"
+RETAINED_TITLE_04 = "MiniMax 发布 M4"
+RETAINED_SUMMARY_04 = (
+    "官方称 MiniMax M4 原生多模态，总参 2.74T、每 token 激活 66B，上下文 100 万 token；"
+    "权重将在完成内部和第三方安全评估后开源，官方希望未来几周内完成。"
+)
+RETAINED_SOURCE_04 = "https://www.minimax.io/blog/m4"
+RETAINED_DATE_LABEL_04 = "2026年12月4日 星期五"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -484,15 +491,24 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained_data["title"], RETAINED_TITLE)
         self.assertEqual(retained_data["summary"], RETAINED_SUMMARY)
         self.assertEqual(retained_data["source_url"], RETAINED_SOURCE)
+        retained04 = (ROOT / "site" / "cards" / RETAINED_DAY_04 / "index.html").read_text(encoding="utf-8")
+        retained04_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_04}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_04, retained04)
+        self.assertIn(RETAINED_DATE_LABEL_04, retained04)
+        self.assertEqual(retained04_data["title"], RETAINED_TITLE_04)
+        self.assertEqual(retained04_data["summary"], RETAINED_SUMMARY_04)
+        self.assertEqual(retained04_data["source_url"], RETAINED_SOURCE_04)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
+        retained04_cover = ROOT / "site" / "cards" / RETAINED_DAY_04 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
         self.assertIn(b"WEBP", cover.read_bytes()[:16])
         self.assertTrue(previous_cover.is_file())
         self.assertTrue(retained_cover.is_file())
+        self.assertTrue(retained04_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)

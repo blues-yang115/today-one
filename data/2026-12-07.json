@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-07",
+  "title": "阿里开源 Qwen4-35B-A3B",
+  "summary": "原生多模态 MoE，总参 35B、激活 3B，100 万上下文，Apache 2.0；官方称量化后可单卡运行。",
+  "source_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}
