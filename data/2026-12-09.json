@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-09",
+  "title": "Google DeepMind 发布 Nano Banana 3",
+  "summary": "主打精确的分步图像编辑，可以只改一个对象、把画面拆成图层、导出透明背景；已进入 Gemini 应用、Search 和 Antigravity。",
+  "source_url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}
