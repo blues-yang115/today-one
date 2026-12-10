@@ -147,24 +147,24 @@ const PERIODS = [
 const STAGES = ["已支付", "分拣中", "已揽收", "已签收"];
 const DISHES = {
   t1: [
+    { id: "chunsun", name: "春笋", category: "特色单品", role: "备选", blurb: "乳源高山春笋，脆嫩爽口", image: "chunsun" },
+    { id: "xiangchun", name: "香椿", category: "特色单品", role: "备选", blurb: "香气浓郁，头茬最嫩", image: "xiangchun" },
     { id: "caixin", name: "菜心", category: "叶菜", role: "主选", blurb: "产地原生菜心，花薹柔嫩，清甜爽脆", image: "caixin" },
     { id: "xiaobaicai", name: "小白菜", category: "叶菜", role: "主选", blurb: "产地原生小白菜，叶片鲜嫩，清爽可口", image: "xiaobaicai" },
     { id: "xihulu", name: "西葫芦", category: "瓜果", role: "主选", blurb: "产地原生西葫芦，早春瓜肉细嫩清甜", image: "xihulu" },
     { id: "bailuobo", name: "白萝卜", category: "根茎", role: "主选", blurb: "产地原生白萝卜，冬季肉质脆嫩清甜", image: "bailuobo" },
     { id: "pinggu", name: "平菇", category: "菌菇", role: "主选", blurb: "产地原生平菇，菌盖厚实，味道鲜香", image: "pinggu" },
     { id: "wandoumiao", name: "豌豆苗", category: "豆类", role: "主选", blurb: "产地原生豌豆苗，苗尖鲜嫩", image: "wandoumiao" },
-    { id: "chunsun", name: "春笋", category: "特色单品", role: "备选", blurb: "乳源高山春笋，脆嫩爽口", image: "chunsun" },
-    { id: "xiangchun", name: "香椿", category: "特色单品", role: "备选", blurb: "香气浓郁，头茬最嫩", image: "xiangchun" },
   ],
   t2: [
+    { id: "xiyangcai", name: "旱地西洋菜", category: "特色单品", role: "备选", blurb: "阳山旱地特色，清甜无泥腥", image: "xiyangcai" },
+    { id: "xianggu", name: "香菇", category: "菌菇", role: "主选", blurb: "乳源高山香菇，香气浓郁", image: "xianggu" },
+    { id: "xiangchun2", name: "香椿", category: "特色单品", role: "备选", blurb: "香气浓郁，头茬最嫩", image: "xiangchun" },
     { id: "jielan", name: "芥兰", category: "叶菜", role: "主选", blurb: "产地原生芥兰，薹叶脆嫩", image: "jielan" },
     { id: "shengcai", name: "生菜", category: "叶菜", role: "主选", blurb: "产地原生生菜，叶质脆嫩，纤维少", image: "shengcai" },
     { id: "huanggua", name: "早春黄瓜", category: "瓜果", role: "主选", blurb: "产地原生早春黄瓜，清脆多汁", image: "huanggua" },
     { id: "huluobo", name: "胡萝卜", category: "根茎", role: "主选", blurb: "产地原生胡萝卜，根色饱满，口感甜脆", image: "huluobo" },
-    { id: "xianggu", name: "香菇", category: "菌菇", role: "主选", blurb: "乳源高山香菇，香气浓郁", image: "xianggu" },
     { id: "wandoumiao2", name: "豌豆苗", category: "豆类", role: "主选", blurb: "产地原生豌豆苗，苗尖鲜嫩", image: "wandoumiao" },
-    { id: "xiangchun2", name: "香椿", category: "特色单品", role: "备选", blurb: "香气浓郁，头茬最嫩", image: "xiangchun" },
-    { id: "xiyangcai", name: "旱地西洋菜", category: "特色单品", role: "备选", blurb: "阳山旱地特色，清甜无泥腥", image: "xiyangcai" },
   ],
 };
 const SIX_GOODS = [
@@ -232,15 +232,11 @@ function renderScreen() {
       '<button type="button" class="cta" data-act="go" data-arg="p3">订这一箱</button>' +
       '<div class="col10">' +
         '<div class="between"><p class="h">这一箱里有什么</p><button type="button" class="linkbtn" data-act="homeAll">看全部</button></div>' +
-        '<div class="grid2">' + t1mains.map((d) =>
+        '<div class="grid2">' + DISHES.t1.slice(0, 6).map((d) =>
           '<button type="button" class="dish-mini" data-act="homeDish" data-arg="' + d.id + '">' +
             '<div class="frame r43">' + img(d.image, "演示配图：" + d.name) + '</div>' +
             '<div class="txt"><span class="body bold">' + d.name + '</span><span class="note">' + d.blurb + '</span></div>' +
           '</button>').join("") + '</div>' +
-        '<button type="button" class="opt special" data-act="homeAll">' +
-          '<div class="avatars">' + t1alts.map((d) => '<div class="avatar">' + img(d.image, "演示配图：" + d.name) + '</div>').join("") + '</div>' +
-          '<div class="col" style="gap:2px"><span class="body bold">本期特色：春笋、香椿</span><span class="note">乳源高山春笋脆嫩爽口，香椿头茬最嫩</span></div>' +
-        '</button>' +
       '</div>' +
       '<button type="button" class="block" data-act="go" data-arg="p9" style="cursor:pointer;text-align:left">' +
         '<p class="h">为什么放心吃这一箱</p>' +
