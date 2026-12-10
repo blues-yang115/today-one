@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-09"
-OFFICIAL_TITLE = "Google DeepMind 发布 Nano Banana 3"
+OFFICIAL_DAY = "2026-12-10"
+OFFICIAL_TITLE = "Claude 推出 Explore"
 OFFICIAL_SUMMARY = (
-    "主打精确的分步图像编辑，可以只改一个对象、把画面拆成图层、导出透明背景；已进入 Gemini 应用、Search 和 Antigravity。"
+    "可浏览别人分享的 artifacts 并做成自己的版本；Team/Enterprise 有专属页。"
 )
-OFFICIAL_SOURCE = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/"
-OFFICIAL_DATE_LABEL = "2026年12月9日 星期三"
+OFFICIAL_SOURCE = "https://claude.com/resources/articles/explore-artifacts"
+OFFICIAL_DATE_LABEL = "2026年12月10日 星期四"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -57,6 +57,13 @@ RETAINED_SUMMARY_07 = (
 )
 RETAINED_SOURCE_07 = "https://huggingface.co/Qwen/Qwen4-35B-A3B"
 RETAINED_DATE_LABEL_07 = "2026年12月7日 星期一"
+RETAINED_DAY_09 = "2026-12-09"
+RETAINED_TITLE_09 = "Google DeepMind 发布 Nano Banana 3"
+RETAINED_SUMMARY_09 = (
+    "主打精确的分步图像编辑，可以只改一个对象、把画面拆成图层、导出透明背景；已进入 Gemini 应用、Search 和 Antigravity。"
+)
+RETAINED_SOURCE_09 = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/"
+RETAINED_DATE_LABEL_09 = "2026年12月9日 星期三"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -512,11 +519,19 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained07_data["title"], RETAINED_TITLE_07)
         self.assertEqual(retained07_data["summary"], RETAINED_SUMMARY_07)
         self.assertEqual(retained07_data["source_url"], RETAINED_SOURCE_07)
+        retained09 = (ROOT / "site" / "cards" / RETAINED_DAY_09 / "index.html").read_text(encoding="utf-8")
+        retained09_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_09}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_09, retained09)
+        self.assertIn(RETAINED_DATE_LABEL_09, retained09)
+        self.assertEqual(retained09_data["title"], RETAINED_TITLE_09)
+        self.assertEqual(retained09_data["summary"], RETAINED_SUMMARY_09)
+        self.assertEqual(retained09_data["source_url"], RETAINED_SOURCE_09)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
         retained04_cover = ROOT / "site" / "cards" / RETAINED_DAY_04 / "cover.webp"
         retained07_cover = ROOT / "site" / "cards" / RETAINED_DAY_07 / "cover.webp"
+        retained09_cover = ROOT / "site" / "cards" / RETAINED_DAY_09 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -525,6 +540,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained_cover.is_file())
         self.assertTrue(retained04_cover.is_file())
         self.assertTrue(retained07_cover.is_file())
+        self.assertTrue(retained09_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
