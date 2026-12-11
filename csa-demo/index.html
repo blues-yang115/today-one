@@ -173,7 +173,7 @@ const SIX_GOODS = [
   { name: "好土", question: "土里有没有看不见的风险？", content: "对拟合作地块逐块做土壤检测，对照 GB 15618。演示不展示检测数值，也不下合格结论；批次随本期配送公示。", image: "six-tu", imageAlt: "演示配图：田间土壤氛围", link: "p2", linkLabel: "看检测摘要" },
   { name: "好人", question: "谁来把标准落到田间？", content: "产地组织者是把标准落到田间的人，身兼四重角色：生产组织者、质量守门人、仓库管理者、信任中介。", image: "six-ren", imageAlt: "演示配图：田间劳作氛围" },
   { name: "好物", question: "种什么、怎么种出风味？", content: "应季而食：按节气搭配叶菜、瓜果、根茎、菌菇、豆类，不种反季节。本期主选与备选见菜品页。", image: "hero", imageAlt: "演示配图：时令蔬菜菜盒", link: "p8", linkLabel: "看本期菜品" },
-  { name: "好故事", question: "信任如何被看见并持续？", content: "三次触达：看到产地故事与检测说明（理性信任）；收到第一箱菜（感性信任）；到产地探访（深度信任）。好故事是把真实的山、水、土、物讲给会员，不是编出来的营销话术。", image: "six-wu", imageAlt: "演示配图：菜盒到家与故事氛围" },
+  { name: "好服务", question: "从下单到收到菜，有没有人把关？", content: "顺丰配送到深圳试点片区，单号在社群查看。本期如果有缺品，按约定用备选替换，提前通知你。收到菜以后，怎么吃、怎么做，也可以来问。", image: "six-wu", imageAlt: "演示配图：菜盒送到家的氛围" },
 ];
 
 function initialState() {
@@ -240,8 +240,9 @@ function renderScreen() {
       '</div>' +
       '<button type="button" class="block" data-act="go" data-arg="p9" style="cursor:pointer;text-align:left">' +
         '<p class="h">为什么放心吃这一箱</p>' +
-        '<div class="six-grid">' + [["好山", "按生态标准选产地"], ["好水", "独立水源检测"], ["好土", "逐块土壤检测"], ["好人", "产地组织者把关"], ["好物", "应季而食"], ["好故事", "产地故事讲给你听"]].map(([n, d]) =>
+        '<div class="six-grid">' + [["好山", "按生态标准选产地"], ["好水", "独立水源检测"], ["好土", "逐块土壤检测"], ["好人", "产地组织者把关"], ["好物", "应季而食"], ["好服务", "配送缺品有交代"]].map(([n, d]) =>
           '<div class="six-cell"><span class="body n">' + n + '</span><span class="d">' + d + '</span></div>').join("") + '</div>' +
+        '<p class="note">好山、好水、好土、好人、好物、好服务，合起来就是一个好故事。</p>' +
         '<span class="note green">看六好详情 ›</span>' +
       '</button>' +
       '<div class="row-wrap">' + btn("看检测摘要", "go", false, "p2") + btn("看主备清单", "go", false, "p7") + btn("我的订单", "go", false, "orders") + '</div>' +
@@ -337,7 +338,7 @@ function renderScreen() {
       '<div>' + btn("看同一期的主备名单", "go", false, "p7") + '</div>';
   }
   if (s === "p9") {
-    return '<p class="note">按顺序看六好：好山 → 好水 → 好土 → 好人 → 好物 → 好故事。配图均为演示氛围图。</p>' +
+    return '<p class="note">按顺序看六好：好山 → 好水 → 好土 → 好人 → 好物 → 好服务。配图均为演示氛围图。</p>' +
       '<div class="col12">' + SIX_GOODS.map((g, i) =>
         '<div class="block">' +
           '<div class="frame r169 six-img">' + img(g.image, g.imageAlt) + '</div>' +
@@ -345,7 +346,12 @@ function renderScreen() {
           '<p class="note">' + g.question + '</p>' +
           '<p class="body">' + g.content + '</p>' +
           (g.link ? '<div>' + btn(g.linkLabel ?? "查看", "go", false, g.link) + '</div>' : "") +
-        '</div>').join("") + '</div>';
+        '</div>').join("") + '</div>' +
+      '<div class="block">' +
+        '<div style="display:flex;gap:8px;align-items:baseline"><span class="h">好故事</span></div>' +
+        '<p class="body">好山、好水、好土、好人、好物、好服务，这六好合起来，就是一个好故事。</p>' +
+        '<p class="note">好故事是把真实的六好讲给你听，不是编出来的营销话术。信任会这样慢慢建立：先看到产地和检测说明，再收到第一箱菜，以后还可以到产地去看看。</p>' +
+      '</div>';
   }
   return "";
 }
