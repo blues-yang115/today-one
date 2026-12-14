@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-14",
+  "title": "OpenAI 发布 GPT-6.3 Astra",
+  "summary": "新旗舰模型，首次原生理解音频和视频，新增可对一个请求连续工作数小时的 Persistent mode；Plus、Pro、Business 的用量是 GPT-6.2 Astra 的 3 倍，API 价格不变。",
+  "source_url": "https://openai.com/index/introducing-gpt-6-3-astra",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}

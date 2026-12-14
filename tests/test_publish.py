@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-11"
-OFFICIAL_TITLE = "Claude Duet 结束研究预览，正式开放"
+OFFICIAL_DAY = "2026-12-14"
+OFFICIAL_TITLE = "OpenAI 发布 GPT-6.3 Astra"
 OFFICIAL_SUMMARY = (
-    "面向 150 多个国家的 Pro、Max、Ultra、Team 开放，不用排队；它会查看邮箱和日历，主动接手任务，还能新建或指挥 Claude Code 会话。"
+    "新旗舰模型，首次原生理解音频和视频，新增可对一个请求连续工作数小时的 Persistent mode；Plus、Pro、Business 的用量是 GPT-6.2 Astra 的 3 倍，API 价格不变。"
 )
-OFFICIAL_SOURCE = "https://x.com/claudeai/status/2131090969177334183"
-OFFICIAL_DATE_LABEL = "2026年12月11日 星期五"
+OFFICIAL_SOURCE = "https://openai.com/index/introducing-gpt-6-3-astra"
+OFFICIAL_DATE_LABEL = "2026年12月14日 星期一"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -71,6 +71,13 @@ RETAINED_SUMMARY_10 = (
 )
 RETAINED_SOURCE_10 = "https://claude.com/resources/articles/explore-artifacts"
 RETAINED_DATE_LABEL_10 = "2026年12月10日 星期四"
+RETAINED_DAY_11 = "2026-12-11"
+RETAINED_TITLE_11 = "Claude Duet 结束研究预览，正式开放"
+RETAINED_SUMMARY_11 = (
+    "面向 150 多个国家的 Pro、Max、Ultra、Team 开放，不用排队；它会查看邮箱和日历，主动接手任务，还能新建或指挥 Claude Code 会话。"
+)
+RETAINED_SOURCE_11 = "https://x.com/claudeai/status/2131090969177334183"
+RETAINED_DATE_LABEL_11 = "2026年12月11日 星期五"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -540,6 +547,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained10_data["title"], RETAINED_TITLE_10)
         self.assertEqual(retained10_data["summary"], RETAINED_SUMMARY_10)
         self.assertEqual(retained10_data["source_url"], RETAINED_SOURCE_10)
+        retained11 = (ROOT / "site" / "cards" / RETAINED_DAY_11 / "index.html").read_text(encoding="utf-8")
+        retained11_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_11}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_11, retained11)
+        self.assertIn(RETAINED_DATE_LABEL_11, retained11)
+        self.assertEqual(retained11_data["title"], RETAINED_TITLE_11)
+        self.assertEqual(retained11_data["summary"], RETAINED_SUMMARY_11)
+        self.assertEqual(retained11_data["source_url"], RETAINED_SOURCE_11)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -547,6 +561,7 @@ class PublishTests(unittest.TestCase):
         retained07_cover = ROOT / "site" / "cards" / RETAINED_DAY_07 / "cover.webp"
         retained09_cover = ROOT / "site" / "cards" / RETAINED_DAY_09 / "cover.webp"
         retained10_cover = ROOT / "site" / "cards" / RETAINED_DAY_10 / "cover.webp"
+        retained11_cover = ROOT / "site" / "cards" / RETAINED_DAY_11 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -557,6 +572,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained07_cover.is_file())
         self.assertTrue(retained09_cover.is_file())
         self.assertTrue(retained10_cover.is_file())
+        self.assertTrue(retained11_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
