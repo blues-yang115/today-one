@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-15"
-OFFICIAL_TITLE = "OpenAI 推出 Skydive"
+OFFICIAL_DAY = "2026-12-16"
+OFFICIAL_TITLE = "国行 Apple 智能上线，接入千问"
 OFFICIAL_SUMMARY = (
-    "用语音或文字实时操控 Mac，官方称比原有 computer use 快 10 倍以上；先在 macOS 向 Pro 和 Business Premium 用户推出。"
+    "随 iOS 27.3 等更新推出，可在 Siri、写作工具和视觉智能中使用千问。"
 )
-OFFICIAL_SOURCE = "https://openai.com/index/meet-skydive/"
-OFFICIAL_DATE_LABEL = "2026年12月15日 星期二"
+OFFICIAL_SOURCE = "https://www.apple.com.cn/newsroom/2026/12/apple-intelligence-features-are-available-to-users-in-china/"
+OFFICIAL_DATE_LABEL = "2026年12月16日 星期三"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -85,6 +85,13 @@ RETAINED_SUMMARY_14 = (
 )
 RETAINED_SOURCE_14 = "https://openai.com/index/introducing-gpt-6-3-astra"
 RETAINED_DATE_LABEL_14 = "2026年12月14日 星期一"
+RETAINED_DAY_15 = "2026-12-15"
+RETAINED_TITLE_15 = "OpenAI 推出 Skydive"
+RETAINED_SUMMARY_15 = (
+    "用语音或文字实时操控 Mac，官方称比原有 computer use 快 10 倍以上；先在 macOS 向 Pro 和 Business Premium 用户推出。"
+)
+RETAINED_SOURCE_15 = "https://openai.com/index/meet-skydive/"
+RETAINED_DATE_LABEL_15 = "2026年12月15日 星期二"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -568,6 +575,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained14_data["title"], RETAINED_TITLE_14)
         self.assertEqual(retained14_data["summary"], RETAINED_SUMMARY_14)
         self.assertEqual(retained14_data["source_url"], RETAINED_SOURCE_14)
+        retained15 = (ROOT / "site" / "cards" / RETAINED_DAY_15 / "index.html").read_text(encoding="utf-8")
+        retained15_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_15}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_15, retained15)
+        self.assertIn(RETAINED_DATE_LABEL_15, retained15)
+        self.assertEqual(retained15_data["title"], RETAINED_TITLE_15)
+        self.assertEqual(retained15_data["summary"], RETAINED_SUMMARY_15)
+        self.assertEqual(retained15_data["source_url"], RETAINED_SOURCE_15)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -577,6 +591,7 @@ class PublishTests(unittest.TestCase):
         retained10_cover = ROOT / "site" / "cards" / RETAINED_DAY_10 / "cover.webp"
         retained11_cover = ROOT / "site" / "cards" / RETAINED_DAY_11 / "cover.webp"
         retained14_cover = ROOT / "site" / "cards" / RETAINED_DAY_14 / "cover.webp"
+        retained15_cover = ROOT / "site" / "cards" / RETAINED_DAY_15 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -589,6 +604,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained10_cover.is_file())
         self.assertTrue(retained11_cover.is_file())
         self.assertTrue(retained14_cover.is_file())
+        self.assertTrue(retained15_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
