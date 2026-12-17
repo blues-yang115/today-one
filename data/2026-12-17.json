@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-17",
+  "title": "Google 发布 Gemini Titanium",
+  "summary": "网络安全专用前沿模型，官方称在 Chromium 中发现的已验证漏洞是同类竞品的 5 倍（含 140 个未知漏洞），只向经审查的伙伴开放。",
+  "source_url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}
