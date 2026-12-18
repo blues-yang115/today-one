@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-17"
-OFFICIAL_TITLE = "Google 发布 Gemini Titanium"
+OFFICIAL_DAY = "2026-12-18"
+OFFICIAL_TITLE = "Anthropic 发布 Claude Conjectures"
 OFFICIAL_SUMMARY = (
-    "网络安全专用前沿模型，官方称在 Chromium 中发现的已验证漏洞是同类竞品的 5 倍（含 140 个未知漏洞），只向经审查的伙伴开放。"
+    "Anthropic 公开数百条由 Claude agent 提出的生物学猜想，并提供最高 1 亿美元资助供科学家验证。"
 )
-OFFICIAL_SOURCE = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/"
-OFFICIAL_DATE_LABEL = "2026年12月17日 星期四"
+OFFICIAL_SOURCE = "https://x.com/AnthropicAI/status/2133613460378243115"
+OFFICIAL_DATE_LABEL = "2026年12月18日 星期五"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -99,6 +99,13 @@ RETAINED_SUMMARY_16 = (
 )
 RETAINED_SOURCE_16 = "https://www.apple.com.cn/newsroom/2026/12/apple-intelligence-features-are-available-to-users-in-china/"
 RETAINED_DATE_LABEL_16 = "2026年12月16日 星期三"
+RETAINED_DAY_17 = "2026-12-17"
+RETAINED_TITLE_17 = "Google 发布 Gemini Titanium"
+RETAINED_SUMMARY_17 = (
+    "网络安全专用前沿模型，官方称在 Chromium 中发现的已验证漏洞是同类竞品的 5 倍（含 140 个未知漏洞），只向经审查的伙伴开放。"
+)
+RETAINED_SOURCE_17 = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/"
+RETAINED_DATE_LABEL_17 = "2026年12月17日 星期四"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -596,6 +603,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained16_data["title"], RETAINED_TITLE_16)
         self.assertEqual(retained16_data["summary"], RETAINED_SUMMARY_16)
         self.assertEqual(retained16_data["source_url"], RETAINED_SOURCE_16)
+        retained17 = (ROOT / "site" / "cards" / RETAINED_DAY_17 / "index.html").read_text(encoding="utf-8")
+        retained17_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_17}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_17, retained17)
+        self.assertIn(RETAINED_DATE_LABEL_17, retained17)
+        self.assertEqual(retained17_data["title"], RETAINED_TITLE_17)
+        self.assertEqual(retained17_data["summary"], RETAINED_SUMMARY_17)
+        self.assertEqual(retained17_data["source_url"], RETAINED_SOURCE_17)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -607,6 +621,7 @@ class PublishTests(unittest.TestCase):
         retained14_cover = ROOT / "site" / "cards" / RETAINED_DAY_14 / "cover.webp"
         retained15_cover = ROOT / "site" / "cards" / RETAINED_DAY_15 / "cover.webp"
         retained16_cover = ROOT / "site" / "cards" / RETAINED_DAY_16 / "cover.webp"
+        retained17_cover = ROOT / "site" / "cards" / RETAINED_DAY_17 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -621,6 +636,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained14_cover.is_file())
         self.assertTrue(retained15_cover.is_file())
         self.assertTrue(retained16_cover.is_file())
+        self.assertTrue(retained17_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
