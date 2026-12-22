@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-21"
-OFFICIAL_TITLE = "OpenAI 发布 GPT-Live-1.2"
+OFFICIAL_DAY = "2026-12-22"
+OFFICIAL_TITLE = "Anthropic 发布 Claude Opus 5.6 与 Sonnet 5.6"
 OFFICIAL_SUMMARY = (
-    "语音模型可同时听、说、看，支持实时视频和手机屏幕共享；付费档的 ChatGPT 和 Codex 语音默认改用它。"
+    "两款新模型在编程、分析和设计上更强，并加强了高风险领域的防护；到太平洋时间 1 月 3 日 16:00 前，符合条件的付费订阅用户自动获得最高 2 倍用量。"
 )
-OFFICIAL_SOURCE = "https://x.com/OpenAI/status/2133960979360985268"
-OFFICIAL_DATE_LABEL = "2026年12月21日 星期一"
+OFFICIAL_SOURCE = "https://x.com/claudeai/status/2135097185549070631"
+OFFICIAL_DATE_LABEL = "2026年12月22日 星期二"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -113,6 +113,13 @@ RETAINED_SUMMARY_18 = (
 )
 RETAINED_SOURCE_18 = "https://x.com/AnthropicAI/status/2133613460378243115"
 RETAINED_DATE_LABEL_18 = "2026年12月18日 星期五"
+RETAINED_DAY_21 = "2026-12-21"
+RETAINED_TITLE_21 = "OpenAI 发布 GPT-Live-1.2"
+RETAINED_SUMMARY_21 = (
+    "语音模型可同时听、说、看，支持实时视频和手机屏幕共享；付费档的 ChatGPT 和 Codex 语音默认改用它。"
+)
+RETAINED_SOURCE_21 = "https://x.com/OpenAI/status/2133960979360985268"
+RETAINED_DATE_LABEL_21 = "2026年12月21日 星期一"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -624,6 +631,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained18_data["title"], RETAINED_TITLE_18)
         self.assertEqual(retained18_data["summary"], RETAINED_SUMMARY_18)
         self.assertEqual(retained18_data["source_url"], RETAINED_SOURCE_18)
+        retained21 = (ROOT / "site" / "cards" / RETAINED_DAY_21 / "index.html").read_text(encoding="utf-8")
+        retained21_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_21}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_21, retained21)
+        self.assertIn(RETAINED_DATE_LABEL_21, retained21)
+        self.assertEqual(retained21_data["title"], RETAINED_TITLE_21)
+        self.assertEqual(retained21_data["summary"], RETAINED_SUMMARY_21)
+        self.assertEqual(retained21_data["source_url"], RETAINED_SOURCE_21)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -637,6 +651,7 @@ class PublishTests(unittest.TestCase):
         retained16_cover = ROOT / "site" / "cards" / RETAINED_DAY_16 / "cover.webp"
         retained17_cover = ROOT / "site" / "cards" / RETAINED_DAY_17 / "cover.webp"
         retained18_cover = ROOT / "site" / "cards" / RETAINED_DAY_18 / "cover.webp"
+        retained21_cover = ROOT / "site" / "cards" / RETAINED_DAY_21 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -653,6 +668,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained16_cover.is_file())
         self.assertTrue(retained17_cover.is_file())
         self.assertTrue(retained18_cover.is_file())
+        self.assertTrue(retained21_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
