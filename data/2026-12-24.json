@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-24",
+  "title": "Boris Cherny 分享 12 条 Claude Code 工作流",
+  "summary": "Claude Code 作者说他 95% 的任务在 Projects 云端运行，全部开启 Auto Mode，用 Routines 定时维护并由 Claude 自动审 PR，还建议删掉多余的 CLAUDE.md 脚手架。",
+  "source_url": "https://x.com/bcherny/status/2135821781680509089",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}
