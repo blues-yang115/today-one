@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-25",
+  "title": "Mistral 升级 Vibe Harness",
+  "summary": "Mistral 5 发布一周后，只改进编码 Agent 的运行框架，Coding Agent Index 跑分就从 Nano 的 31 分升到 42 分，Flash 从 43 分升到 47 分。",
+  "source_url": "https://x.com/MistralAI/status/2136113685974421903",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}
