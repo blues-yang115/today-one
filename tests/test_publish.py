@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-28"
-OFFICIAL_TITLE = "Google AI Studio 可以从任意编码 Agent 部署"
+OFFICIAL_DAY = "2026-12-29"
+OFFICIAL_TITLE = "Codex Cloud 能在 iPhone 上开发 iOS 应用"
 OFFICIAL_SUMMARY = (
-    "Logan Kilpatrick 预告，很快可以从 Antigravity、Codex、Claude Code、Open Code 等编码 Agent 免费直接部署到 AI Studio，目前还在早期测试。"
+    "用户描述想要的 App，聊天旁边就有实时预览，预览无需配置 Xcode，Plus、Pro、Business 都能用。"
 )
-OFFICIAL_SOURCE = "https://x.com/OfficialLoganK/status/2137237622418530322"
-OFFICIAL_DATE_LABEL = "2026年12月28日 星期一"
+OFFICIAL_SOURCE = "https://x.com/OpenAIDevs/status/2137619257206976604"
+OFFICIAL_DATE_LABEL = "2026年12月29日 星期二"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -148,6 +148,13 @@ RETAINED_SUMMARY_25 = (
 )
 RETAINED_SOURCE_25 = "https://x.com/MistralAI/status/2136113685974421903"
 RETAINED_DATE_LABEL_25 = "2026年12月25日 星期五"
+RETAINED_DAY_28 = "2026-12-28"
+RETAINED_TITLE_28 = "Google AI Studio 可以从任意编码 Agent 部署"
+RETAINED_SUMMARY_28 = (
+    "Logan Kilpatrick 预告，很快可以从 Antigravity、Codex、Claude Code、Open Code 等编码 Agent 免费直接部署到 AI Studio，目前还在早期测试。"
+)
+RETAINED_SOURCE_28 = "https://x.com/OfficialLoganK/status/2137237622418530322"
+RETAINED_DATE_LABEL_28 = "2026年12月28日 星期一"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -694,6 +701,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained25_data["title"], RETAINED_TITLE_25)
         self.assertEqual(retained25_data["summary"], RETAINED_SUMMARY_25)
         self.assertEqual(retained25_data["source_url"], RETAINED_SOURCE_25)
+        retained28 = (ROOT / "site" / "cards" / RETAINED_DAY_28 / "index.html").read_text(encoding="utf-8")
+        retained28_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_28}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_28, retained28)
+        self.assertIn(RETAINED_DATE_LABEL_28, retained28)
+        self.assertEqual(retained28_data["title"], RETAINED_TITLE_28)
+        self.assertEqual(retained28_data["summary"], RETAINED_SUMMARY_28)
+        self.assertEqual(retained28_data["source_url"], RETAINED_SOURCE_28)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -712,6 +726,7 @@ class PublishTests(unittest.TestCase):
         retained23_cover = ROOT / "site" / "cards" / RETAINED_DAY_23 / "cover.webp"
         retained24_cover = ROOT / "site" / "cards" / RETAINED_DAY_24 / "cover.webp"
         retained25_cover = ROOT / "site" / "cards" / RETAINED_DAY_25 / "cover.webp"
+        retained28_cover = ROOT / "site" / "cards" / RETAINED_DAY_28 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -733,6 +748,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained23_cover.is_file())
         self.assertTrue(retained24_cover.is_file())
         self.assertTrue(retained25_cover.is_file())
+        self.assertTrue(retained28_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
