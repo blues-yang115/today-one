@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-30",
+  "title": "面壁智能开源 MiniCPM-o 5.5",
+  "summary": "这是一个 35B-A3B 全双工模型，可以同时听、看、说，还能调用工具。",
+  "source_url": "https://x.com/OpenBMB/status/2137930266375340216",
+  "image": "cover.webp",
+  "image_status": "ok",
+  "degraded_reason": null
+}

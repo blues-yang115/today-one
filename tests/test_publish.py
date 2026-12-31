@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-29"
-OFFICIAL_TITLE = "Codex Cloud 能在 iPhone 上开发 iOS 应用"
+OFFICIAL_DAY = "2026-12-31"
+OFFICIAL_TITLE = "阿里发布 Qwen-Image-3.5"
 OFFICIAL_SUMMARY = (
-    "用户描述想要的 App，聊天旁边就有实时预览，预览无需配置 Xcode，Plus、Pro、Business 都能用。"
+    "这是一款图像生成和编辑模型，阿里称连续改图 100 多轮细节不变，一次最多可用 10 张参考图。"
 )
-OFFICIAL_SOURCE = "https://x.com/OpenAIDevs/status/2137619257206976604"
-OFFICIAL_DATE_LABEL = "2026年12月29日 星期二"
+OFFICIAL_SOURCE = "https://x.com/Alibaba_Qwen/status/2138184689110405281"
+OFFICIAL_DATE_LABEL = "2026年12月31日 星期四"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -155,6 +155,20 @@ RETAINED_SUMMARY_28 = (
 )
 RETAINED_SOURCE_28 = "https://x.com/OfficialLoganK/status/2137237622418530322"
 RETAINED_DATE_LABEL_28 = "2026年12月28日 星期一"
+RETAINED_DAY_29 = "2026-12-29"
+RETAINED_TITLE_29 = "Codex Cloud 能在 iPhone 上开发 iOS 应用"
+RETAINED_SUMMARY_29 = (
+    "用户描述想要的 App，聊天旁边就有实时预览，预览无需配置 Xcode，Plus、Pro、Business 都能用。"
+)
+RETAINED_SOURCE_29 = "https://x.com/OpenAIDevs/status/2137619257206976604"
+RETAINED_DATE_LABEL_29 = "2026年12月29日 星期二"
+RETAINED_DAY_30 = "2026-12-30"
+RETAINED_TITLE_30 = "面壁智能开源 MiniCPM-o 5.5"
+RETAINED_SUMMARY_30 = (
+    "这是一个 35B-A3B 全双工模型，可以同时听、看、说，还能调用工具。"
+)
+RETAINED_SOURCE_30 = "https://x.com/OpenBMB/status/2137930266375340216"
+RETAINED_DATE_LABEL_30 = "2026年12月30日 星期三"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -708,6 +722,20 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained28_data["title"], RETAINED_TITLE_28)
         self.assertEqual(retained28_data["summary"], RETAINED_SUMMARY_28)
         self.assertEqual(retained28_data["source_url"], RETAINED_SOURCE_28)
+        retained29 = (ROOT / "site" / "cards" / RETAINED_DAY_29 / "index.html").read_text(encoding="utf-8")
+        retained29_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_29}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_29, retained29)
+        self.assertIn(RETAINED_DATE_LABEL_29, retained29)
+        self.assertEqual(retained29_data["title"], RETAINED_TITLE_29)
+        self.assertEqual(retained29_data["summary"], RETAINED_SUMMARY_29)
+        self.assertEqual(retained29_data["source_url"], RETAINED_SOURCE_29)
+        retained30 = (ROOT / "site" / "cards" / RETAINED_DAY_30 / "index.html").read_text(encoding="utf-8")
+        retained30_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_30}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_30, retained30)
+        self.assertIn(RETAINED_DATE_LABEL_30, retained30)
+        self.assertEqual(retained30_data["title"], RETAINED_TITLE_30)
+        self.assertEqual(retained30_data["summary"], RETAINED_SUMMARY_30)
+        self.assertEqual(retained30_data["source_url"], RETAINED_SOURCE_30)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -727,6 +755,8 @@ class PublishTests(unittest.TestCase):
         retained24_cover = ROOT / "site" / "cards" / RETAINED_DAY_24 / "cover.webp"
         retained25_cover = ROOT / "site" / "cards" / RETAINED_DAY_25 / "cover.webp"
         retained28_cover = ROOT / "site" / "cards" / RETAINED_DAY_28 / "cover.webp"
+        retained29_cover = ROOT / "site" / "cards" / RETAINED_DAY_29 / "cover.webp"
+        retained30_cover = ROOT / "site" / "cards" / RETAINED_DAY_30 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -749,6 +779,8 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained24_cover.is_file())
         self.assertTrue(retained25_cover.is_file())
         self.assertTrue(retained28_cover.is_file())
+        self.assertTrue(retained29_cover.is_file())
+        self.assertTrue(retained30_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
