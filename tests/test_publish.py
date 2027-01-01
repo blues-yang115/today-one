@@ -27,13 +27,13 @@ PREVIOUS_SUMMARY = (
     "约 3 到 10 倍；12 月 7 日起在 Slack、GitHub 等应用里用 @Build 代替 @Cursor。"
 )
 PREVIOUS_SOURCE = "https://grok.com/news/cursor-is-now-grok-build"
-OFFICIAL_DAY = "2026-12-31"
-OFFICIAL_TITLE = "阿里发布 Qwen-Image-3.5"
+OFFICIAL_DAY = "2027-01-01"
+OFFICIAL_TITLE = "Grok 5 开放小范围 beta"
 OFFICIAL_SUMMARY = (
-    "这是一款图像生成和编辑模型，阿里称连续改图 100 多轮细节不变，一次最多可用 10 张参考图。"
+    "马斯克说新模型在部分 Tesla/SpaceX 工程基准上超过所有已公开的前沿模型，因此改名 Grok 5，1M 上下文版几天内发布。"
 )
-OFFICIAL_SOURCE = "https://x.com/Alibaba_Qwen/status/2138184689110405281"
-OFFICIAL_DATE_LABEL = "2026年12月31日 星期四"
+OFFICIAL_SOURCE = "https://x.com/elonmusk/status/2138440381725319215"
+OFFICIAL_DATE_LABEL = "2027年1月1日 星期五"
 RETAINED_DAY = "2026-12-03"
 RETAINED_TITLE = "Google 发布 Gemini 4 Live 与 Gemini 4 Live Translate"
 RETAINED_SUMMARY = (
@@ -169,6 +169,13 @@ RETAINED_SUMMARY_30 = (
 )
 RETAINED_SOURCE_30 = "https://x.com/OpenBMB/status/2137930266375340216"
 RETAINED_DATE_LABEL_30 = "2026年12月30日 星期三"
+RETAINED_DAY_31 = "2026-12-31"
+RETAINED_TITLE_31 = "阿里发布 Qwen-Image-3.5"
+RETAINED_SUMMARY_31 = (
+    "这是一款图像生成和编辑模型，阿里称连续改图 100 多轮细节不变，一次最多可用 10 张参考图。"
+)
+RETAINED_SOURCE_31 = "https://x.com/Alibaba_Qwen/status/2138184689110405281"
+RETAINED_DATE_LABEL_31 = "2026年12月31日 星期四"
 SHARE = f"{ORIGIN}/cards/{DAY}/"
 OFFICIAL_SHARE = f"{ORIGIN}/cards/{OFFICIAL_DAY}/"
 FORBIDDEN = (
@@ -736,6 +743,13 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(retained30_data["title"], RETAINED_TITLE_30)
         self.assertEqual(retained30_data["summary"], RETAINED_SUMMARY_30)
         self.assertEqual(retained30_data["source_url"], RETAINED_SOURCE_30)
+        retained31 = (ROOT / "site" / "cards" / RETAINED_DAY_31 / "index.html").read_text(encoding="utf-8")
+        retained31_data = json.loads((ROOT / "data" / f"{RETAINED_DAY_31}.json").read_text(encoding="utf-8"))
+        self.assertIn(RETAINED_TITLE_31, retained31)
+        self.assertIn(RETAINED_DATE_LABEL_31, retained31)
+        self.assertEqual(retained31_data["title"], RETAINED_TITLE_31)
+        self.assertEqual(retained31_data["summary"], RETAINED_SUMMARY_31)
+        self.assertEqual(retained31_data["source_url"], RETAINED_SOURCE_31)
         cover = ROOT / "site" / "cards" / OFFICIAL_DAY / "cover.webp"
         previous_cover = ROOT / "site" / "cards" / DAY / "cover.webp"
         retained_cover = ROOT / "site" / "cards" / RETAINED_DAY / "cover.webp"
@@ -757,6 +771,7 @@ class PublishTests(unittest.TestCase):
         retained28_cover = ROOT / "site" / "cards" / RETAINED_DAY_28 / "cover.webp"
         retained29_cover = ROOT / "site" / "cards" / RETAINED_DAY_29 / "cover.webp"
         retained30_cover = ROOT / "site" / "cards" / RETAINED_DAY_30 / "cover.webp"
+        retained31_cover = ROOT / "site" / "cards" / RETAINED_DAY_31 / "cover.webp"
         og = ROOT / "site" / "og-default.webp"
         self.assertTrue(cover.is_file())
         self.assertTrue(cover.read_bytes().startswith(b"RIFF"))
@@ -781,6 +796,7 @@ class PublishTests(unittest.TestCase):
         self.assertTrue(retained28_cover.is_file())
         self.assertTrue(retained29_cover.is_file())
         self.assertTrue(retained30_cover.is_file())
+        self.assertTrue(retained31_cover.is_file())
         self.assertTrue(og.read_bytes().startswith(b"RIFF"))
         log = json.loads((ROOT / "logs" / f"{OFFICIAL_DAY}.json").read_text(encoding="utf-8"))
         self.assertNotIn("sample", log)
